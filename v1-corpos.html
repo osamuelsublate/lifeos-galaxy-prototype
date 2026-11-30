@@ -1,0 +1,1320 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LifeOS Universo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200;300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #020309;
+    --tinta: #eef1f8;
+    --suave: rgba(226, 232, 246, .66);
+    --fraco: rgba(214, 222, 240, .40);
+    --linha: rgba(220, 228, 255, .14);
+    --brasa: #ff6a2b;
+    --ouro: #ffd58a;
+    --gelo: #8fd3ff;
+    --lilas: #b7a6ff;
+    --mono: 'JetBrains Mono', ui-monospace, monospace;
+    --sans: 'Inter Tight', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--tinta); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  input, textarea { font: inherit; color: inherit; }
+  #cena { position: fixed; inset: 0; display: block; }
+  .hud { position: fixed; inset: 0; pointer-events: none; }
+  .hud > * { pointer-events: auto; }
+  svg.ic { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  /* ---------- topo */
+  #topo { position: fixed; z-index: 5; top: 0; left: 0; right: 0; height: 64px; display: flex; align-items: center; justify-content: space-between; padding: 0 32px; pointer-events: none; }
+  #topo > * { pointer-events: auto; }
+  .marca { display: flex; align-items: center; gap: 12px; font-size: 12px; letter-spacing: .32em; font-weight: 500; }
+  .marca svg { width: 22px; height: 22px; stroke: var(--tinta); stroke-width: 1.2; fill: none; }
+  .marca small { letter-spacing: .04em; font-weight: 300; color: var(--fraco); font-size: 12px; text-transform: none; }
+  #aviso { position: absolute; left: 50%; transform: translateX(-50%); display: flex; gap: 18px; align-items: center; font-size: 13px; color: var(--suave); white-space: nowrap; }
+  #aviso button { display: inline-flex; align-items: center; gap: 8px; transition: color .2s; }
+  #aviso button:hover { color: var(--tinta); }
+  #aviso .ponto { width: 6px; height: 6px; border-radius: 50%; background: var(--gelo); box-shadow: 0 0 10px var(--gelo); }
+  #aviso .ponto.brasa { background: var(--brasa); box-shadow: 0 0 10px var(--brasa); }
+  #aviso .sep { width: 1px; height: 12px; background: var(--linha); }
+  .relogio { display: flex; align-items: baseline; gap: 14px; font-family: var(--mono); font-size: 13px; color: var(--suave); }
+  .relogio b { font-weight: 400; color: var(--tinta); font-size: 15px; }
+  .vivo { display: inline-flex; align-items: center; gap: 7px; font-family: var(--sans); font-size: 12px; color: var(--fraco); }
+  .vivo i { width: 6px; height: 6px; border-radius: 50%; background: #7cf0b5; box-shadow: 0 0 8px #7cf0b5; animation: pulsa 2.4s infinite; }
+  @keyframes pulsa { 50% { opacity: .35; } }
+
+  #voltar { position: fixed; z-index: 5; top: 72px; left: 32px; display: flex; align-items: center; gap: 8px; font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: var(--suave); opacity: 0; pointer-events: none; transition: opacity .4s; }
+  #voltar:hover { color: var(--tinta); }
+  body.focado #voltar { opacity: 1; pointer-events: auto; }
+
+  /* ---------- rótulos dos corpos (soltos na cena, sem moldura) */
+  #fios { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #fios path { fill: none; stroke: rgba(230, 236, 255, .32); stroke-width: 1; }
+  #fios circle { fill: none; stroke: rgba(230, 236, 255, .55); stroke-width: 1; }
+  .rotulo { position: fixed; left: 0; top: 0; width: 230px; cursor: pointer; transition: opacity .5s; will-change: transform; }
+  .rotulo.esq { text-align: right; }
+  .rotulo .tit { display: flex; align-items: center; gap: 8px; font-size: 11px; letter-spacing: .26em; text-transform: uppercase; color: var(--suave); }
+  .rotulo.esq .tit { justify-content: flex-end; }
+  .rotulo .num { font-size: 46px; font-weight: 200; line-height: 1.02; margin-top: 6px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .rotulo .num small { font-size: 15px; font-weight: 300; color: var(--suave); letter-spacing: 0; margin-left: 6px; }
+  .rotulo .sub { font-size: 14px; color: var(--tinta); margin-top: 4px; line-height: 1.35; }
+  .rotulo .mini { font-size: 12px; color: var(--fraco); margin-top: 3px; font-family: var(--mono); }
+  .rotulo:hover .tit, .rotulo.quente .tit { color: var(--tinta); }
+  .rotulo.brasa .num { color: var(--brasa); }
+  body.focado .rotulo, body.intro .rotulo, body.intro #memoria-rot { opacity: 0 !important; pointer-events: none; }
+  #memoria-rot { position: fixed; left: 0; top: 0; text-align: center; width: 420px; cursor: pointer; transition: opacity .5s; }
+  #memoria-rot .tit { font-size: 11px; letter-spacing: .32em; text-transform: uppercase; color: var(--suave); }
+  #memoria-rot .num { font-size: 15px; font-weight: 300; margin-top: 6px; }
+  #memoria-rot .num b { font-weight: 400; font-size: 22px; }
+  .legenda { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin-top: 8px; font-size: 11.5px; color: var(--fraco); }
+  .legenda span { display: inline-flex; align-items: center; gap: 6px; }
+  .legenda i { width: 6px; height: 6px; border-radius: 50%; }
+  body.focado #memoria-rot, body.respondendo #memoria-rot { opacity: 0; pointer-events: none; }
+  .rotulo.centro { text-align: center; width: 150px; }
+  .rotulo.centro .num { white-space: nowrap; font-size: 28px; }
+  .rotulo.centro .num small { font-size: 12.5px; }
+  .rotulo.centro .tit { justify-content: center; }
+  .rotulo.centro .sub, .rotulo.centro .mini { display: none; }
+
+  /* ---------- dica sobre as estrelas */
+  #dica { position: fixed; left: 0; top: 0; pointer-events: none; opacity: 0; transition: opacity .15s; font-size: 13px; max-width: 280px; padding-left: 14px; border-left: 1px solid var(--linha); text-shadow: 0 1px 8px #000; }
+  #dica.on { opacity: 1; }
+  #dica .tp { font-size: 10.5px; letter-spacing: .2em; text-transform: uppercase; display: flex; gap: 6px; align-items: center; }
+  #dica .tp i { width: 6px; height: 6px; border-radius: 50%; }
+  #dica .cm { font-family: var(--mono); font-size: 11px; color: var(--fraco); margin-top: 3px; }
+
+  /* ---------- painel do foco (texto sobre um véu escuro, sem caixa) */
+  #veu { position: fixed; z-index: 1; top: 0; right: 0; bottom: 0; width: 58vw; background: linear-gradient(to left, rgba(2,3,9,.92) 0%, rgba(2,3,9,.78) 55%, rgba(2,3,9,0) 100%); opacity: 0; transition: opacity .7s; pointer-events: none; }
+  body.focado #veu { opacity: 1; }
+  #painel { position: fixed; z-index: 2; top: 108px; right: 5vw; width: min(500px, 40vw); max-height: calc(100vh - 220px); overflow-y: auto; overflow-x: hidden; opacity: 0; transform: translateX(24px); transition: opacity .5s .15s, transform .6s .15s; pointer-events: none; padding-right: 8px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.15) transparent; }
+  body.focado #painel { opacity: 1; transform: none; pointer-events: auto; }
+  .p-tit { display: flex; align-items: center; gap: 10px; font-size: 11px; letter-spacing: .3em; text-transform: uppercase; color: var(--suave); }
+  .p-tit .ic { width: 16px; height: 16px; }
+  .p-tit em { font-style: normal; letter-spacing: .04em; text-transform: none; color: var(--fraco); font-size: 12px; }
+  .p-heroi { font-size: 56px; font-weight: 200; line-height: 1; margin: 22px 0 6px; letter-spacing: -.025em; }
+  .p-heroi small { font-size: 20px; font-weight: 300; color: var(--suave); letter-spacing: 0; }
+  .p-linha { font-size: 15px; color: var(--suave); line-height: 1.5; }
+  .p-linha b { color: var(--tinta); font-weight: 500; }
+  .pilula { display: inline-flex; align-items: center; gap: 10px; margin-top: 20px; height: 42px; padding: 0 22px; border-radius: 999px; background: var(--brasa); color: #1a0a03; font-weight: 600; font-size: 14px; box-shadow: 0 0 28px rgba(255,106,43,.45); transition: transform .15s, box-shadow .2s; }
+  .pilula:hover { transform: translateY(-1px); box-shadow: 0 0 40px rgba(255,106,43,.65); }
+  .pilula .ic { stroke-width: 2; }
+  .secao { margin-top: 34px; font-size: 10.5px; letter-spacing: .28em; text-transform: uppercase; color: var(--fraco); display: flex; justify-content: space-between; align-items: baseline; }
+  .secao em { font-style: normal; letter-spacing: .04em; text-transform: none; font-family: var(--mono); }
+  .lista { margin-top: 8px; }
+  .item { display: grid; grid-template-columns: 58px 1fr auto; gap: 12px; align-items: baseline; padding: 12px 0; border-bottom: 1px solid var(--linha); font-size: 14.5px; cursor: pointer; transition: color .2s; width: 100%; text-align: left; }
+  .item:last-child { border-bottom: 0; }
+  .item .h { font-family: var(--mono); font-size: 12.5px; color: var(--fraco); }
+  .item .t { color: var(--tinta); line-height: 1.35; }
+  .item .t small { display: block; color: var(--fraco); font-size: 12.5px; margin-top: 3px; }
+  .item .e { font-size: 11.5px; color: var(--fraco); white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+  .item .e i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .item.passado .t { color: var(--fraco); }
+  .item.agora .e, .item.agora .h { color: var(--gelo); }
+  .item.sel .t { color: var(--ouro); }
+  .item:hover .t { color: #fff; }
+  .item.passado:hover .t { color: var(--suave); }
+  .abre { grid-column: 1 / -1; display: none; padding: 4px 0 6px; font-size: 14px; color: var(--suave); line-height: 1.55; cursor: default; }
+  .item.aberto .abre { display: block; }
+  .abre p { margin: 0 0 10px; }
+  .abre .citacao { padding-left: 14px; border-left: 1px solid var(--linha); color: var(--tinta); font-size: 14px; white-space: pre-line; }
+  .acoes { display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: center; margin-top: 12px; font-size: 13px; }
+  .acoes .lk { color: var(--suave); display: inline-flex; gap: 6px; align-items: center; border-bottom: 1px solid transparent; }
+  .acoes .lk:hover { color: var(--tinta); border-bottom-color: var(--linha); }
+  .acoes .pilula { margin-top: 0; height: 36px; padding: 0 18px; font-size: 13px; }
+  .check { width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--fraco); display: inline-block; position: relative; top: 2px; }
+  .check.ok { border-color: var(--ouro); background: radial-gradient(circle, var(--ouro) 0 3px, transparent 4px); }
+  .grupos { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 10px; font-size: 13.5px; color: var(--suave); }
+  .grupos b { font-weight: 400; color: var(--tinta); font-family: var(--mono); font-size: 12.5px; margin-left: 6px; }
+  .escrever { width: 100%; min-height: 110px; margin-top: 14px; background: transparent; border: 0; border-bottom: 1px solid var(--linha); resize: vertical; font-size: 16px; line-height: 1.55; color: var(--tinta); outline: none; padding: 6px 0; }
+  .escrever:focus { border-bottom-color: var(--ouro); }
+  .pergunta { font-size: 22px; font-weight: 300; line-height: 1.35; margin-top: 22px; color: var(--tinta); }
+  .pergunta small { display: block; font-size: 11px; letter-spacing: .24em; text-transform: uppercase; color: var(--ouro); margin-bottom: 8px; font-weight: 400; }
+  .padrao { margin-top: 10px; font-size: 14px; color: var(--suave); line-height: 1.55; padding-left: 14px; border-left: 1px solid rgba(255,213,138,.4); }
+  .vazio { color: var(--fraco); font-size: 14px; padding: 14px 0; }
+  .tag { font-family: var(--mono); font-size: 11.5px; color: var(--fraco); }
+  .ligacoes { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 10px; font-size: 13.5px; }
+  .ligacoes button { color: var(--suave); display: inline-flex; gap: 6px; align-items: center; }
+  .ligacoes button:hover { color: #fff; }
+  .ligacoes i { width: 6px; height: 6px; border-radius: 50%; }
+  .md p { margin: 0 0 10px; font-size: 15px; line-height: 1.6; color: var(--suave); }
+  .md li { font-size: 14.5px; line-height: 1.6; color: var(--suave); }
+  .md ul { margin: 0 0 10px; padding-left: 18px; }
+  .md b { color: var(--tinta); font-weight: 500; }
+
+  /* ---------- a barra do Claude */
+  #rodape-veu { position: fixed; z-index: 1; left: 0; right: 0; bottom: 0; height: 170px; background: linear-gradient(to top, rgba(2,3,9,.9), rgba(2,3,9,0)); pointer-events: none; }
+  #barra { position: fixed; z-index: 3; left: 50%; bottom: 30px; transform: translateX(-50%); width: min(620px, calc(100vw - 32px)); }
+  #barra form { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid rgba(230,236,255,.24); padding: 10px 2px; transition: border-color .2s; }
+  #barra form:focus-within { border-bottom-color: rgba(230,236,255,.6); }
+  #barra .ic { width: 17px; height: 17px; color: var(--suave); }
+  #barra input { flex: 1; background: transparent; border: 0; outline: none; font-size: 15.5px; color: var(--tinta); }
+  #barra input::placeholder { color: var(--fraco); }
+  #barra kbd { font-family: var(--mono); font-size: 11px; color: var(--fraco); }
+  #barra button[type=submit] { color: var(--suave); display: inline-flex; }
+  #barra button[type=submit]:hover { color: #fff; }
+  #resposta { position: absolute; left: 0; right: 0; bottom: 64px; font-size: 15px; line-height: 1.55; color: var(--tinta); opacity: 0; transform: translateY(8px); transition: opacity .4s, transform .4s; pointer-events: none; text-shadow: 0 1px 10px #000, 0 0 2px #000; }
+  #resposta.on { opacity: 1; transform: none; pointer-events: auto; }
+  #resposta .quem { font-size: 10.5px; letter-spacing: .26em; text-transform: uppercase; color: var(--fraco); margin-bottom: 6px; display: flex; gap: 10px; align-items: center; }
+  #resposta .quem button { margin-left: auto; color: var(--fraco); }
+  #resposta .cita { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; font-size: 12.5px; }
+  #resposta .cita button { color: var(--suave); display: inline-flex; gap: 6px; align-items: center; }
+  #resposta .cita button:hover { color: #fff; }
+  #resposta .cita i { width: 6px; height: 6px; border-radius: 50%; }
+  body.focado #resposta { width: 0; overflow: hidden; }
+
+  #falha { position: fixed; inset: 0; display: none; place-items: center; text-align: center; color: var(--suave); font-size: 15px; padding: 24px; }
+
+  @media (max-width: 860px) {
+    #topo { padding: 0 16px; }
+    #aviso { display: none; }
+    .marca small, .vivo { display: none; }
+    .rotulo { width: 150px; }
+    .rotulo .num { font-size: 30px; }
+    .rotulo .sub { font-size: 12.5px; }
+    .rotulo .mini { display: none; }
+    #memoria-rot { width: 300px; }
+    #memoria-rot .legenda { display: none; }
+    #memoria-rot .num { display: none; }
+    #memoria-rot .tit::after { content: ' · 1.284 notas'; letter-spacing: .04em; text-transform: none; }
+    #veu { width: 100vw; top: 38vh; background: linear-gradient(to top, rgba(2,3,9,.96) 70%, rgba(2,3,9,0)); }
+    #painel { top: 44vh; right: 16px; left: 16px; width: auto; max-height: calc(56vh - 100px); }
+    .p-heroi { font-size: 40px; }
+    #voltar { left: 16px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body class="intro">
+<canvas id="cena"></canvas>
+<svg id="fios"></svg>
+
+<header id="topo">
+  <div class="marca">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c0-2 2-3 3.5-2s1.2 4-1.5 5-6-1-6-4.5S11 3.5 15 4.5s6 5 4.5 9-6.5 6.5-11 4.5S2.5 11 5 7"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>
+    LIFEOS <small id="data">quinta, 26 de novembro</small>
+  </div>
+  <div id="aviso"></div>
+  <div class="relogio"><span class="vivo" title="O Claude está ligado"><i></i>Claude</span><b id="hora">10:24</b></div>
+</header>
+<button id="voltar" title="Voltar ao universo (Esc)"><svg class="ic" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>Universo</button>
+
+<div id="rotulos" class="hud"></div>
+<div id="memoria-rot" data-ir="memoria" title="Abrir a memória">
+  <div class="tit">Memória</div>
+  <div class="num"><b>1.284</b> notas · 37 novas nesta semana</div>
+  <div class="legenda" id="legenda"></div>
+</div>
+<div id="dica"></div>
+
+<div id="veu"></div>
+<aside id="painel" aria-live="polite"></aside>
+
+<div id="rodape-veu"></div>
+<div id="barra">
+  <div id="resposta"></div>
+  <form id="chat" autocomplete="off">
+    <svg class="ic" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 17l.7 1.8 1.8.7-1.8.7L19 22l-.7-1.8-1.8-.7 1.8-.7z"/></svg>
+    <input id="pedido" placeholder="Peça ao Claude, ou pergunte à memória terminando com ?" aria-label="Pedido ao Claude">
+    <kbd>Enter</kbd>
+    <button type="submit" title="Enviar"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+  </form>
+</div>
+<div id="falha">Este navegador não conseguiu abrir o WebGL, então o universo não pode ser desenhado.</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+// =================================================================== utilidades
+const TAU = Math.PI * 2;
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function sorte(s) { let a = s >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const rnd = sorte(26112026);
+const gauss = () => { let u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * v); };
+const suave = (a, b, k) => a + (b - a) * k;
+const easeInOut = (t) => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const reduzir = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const IC = {
+  agenda: '<path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M8 3v4M16 3v4M4 11h16"/>',
+  diario: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+  email: '<path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/>',
+  entregas: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
+  aprovacoes: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.2l2.4 2.4 4.6-5"/>',
+  memoria: '<circle cx="12" cy="12" r="2"/><path d="M12 4a8 8 0 0 1 8 8M12 20a8 8 0 0 1-8-8M4.5 8.5A8 8 0 0 1 9 4.6M19.5 15.5A8 8 0 0 1 15 19.4"/>',
+  seta: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  chat: '<path d="M5 5h14v10H9l-4 4z"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+};
+const ic = (n, cls = 'ic') => `<svg class="${cls}" viewBox="0 0 24 24">${IC[n]}</svg>`;
+
+// =================================================================== o relógio simulado (quinta, 26 nov 2026, a partir das 10:24)
+const INICIO = new Date(2026, 10, 26, 10, 24, 0).getTime();
+const t0 = performance.now();
+const agora = () => new Date(INICIO + (performance.now() - t0));
+const minDoDia = (d = agora()) => d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60;
+const hm = (s) => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
+const fmtMin = (m) => m < 60 ? `${Math.round(m)} min` : `${Math.floor(m / 60)} h${String(Math.round(m % 60)).padStart(2, '0')}`;
+
+// =================================================================== os dados (fictícios, coerentes entre si)
+const EVENTOS = [
+  { id: 'corrida', ini: '07:00', fim: '07:40', titulo: 'Corrida de 5 km', onde: 'Parque da Cidade', dom: 'Saúde' },
+  { id: 'daily', ini: '09:30', fim: '09:50', titulo: 'Daily do time', onde: 'Meet', dom: 'Trabalho' },
+  { id: 'ana', ini: '11:00', fim: '12:00', titulo: 'Reunião com a Ana · Atlas v3', onde: 'Meet · meet.google.com/qxa-rbtp-kzd', dom: 'Trabalho', pessoas: 'Ana Ribeiro, Caio Lima', pauta: 'Fechar o escopo e o preço da fase 2 da proposta Atlas.' },
+  { id: 'almoco', ini: '12:30', fim: '13:30', titulo: 'Almoço com o pai', onde: 'Dona Lucinha, Savassi', dom: 'Pessoas' },
+  { id: 'foco', ini: '14:00', fim: '16:00', titulo: 'Foco: relatório trimestral', onde: 'bloco do plano da semana', dom: 'Trabalho', claude: true },
+  { id: 'dentista', ini: '17:30', fim: '18:15', titulo: 'Dentista · Dra. Lívia', onde: 'Rua Bahia, 1148', dom: 'Saúde' },
+  { id: 'ingles', ini: '20:00', fim: '21:00', titulo: 'Aula de inglês', onde: 'online', dom: 'Estudos' },
+];
+const LIVRE = { ini: '16:00', fim: '17:30' };
+const TAREFAS = [
+  { t: 'Revisar a Atlas v3 antes das 11h', feita: false },
+  { t: 'Pagar o condomínio', feita: true },
+  { t: 'Separar RG e holerites para o apartamento', feita: false },
+  { t: 'Comprar o presente da Lu', feita: false },
+];
+const EMAILS = [
+  { id: 'ana', de: 'Ana Ribeiro', assunto: 'Atlas v3: dá para revisar antes das 11h?', hora: '08:41',
+    resumo: 'Baixou a fase 2 de R$ 48 mil para R$ 42 mil e cortou o módulo de relatórios. Quer o seu ok antes da reunião.',
+    rascunho: 'Ana, vi a v3. O corte dos relatórios faz sentido; sobre o preço da fase 2, levo uma contraproposta para a reunião. Até as 11h!' },
+  { id: 'lar', de: 'Imobiliária Lar', assunto: 'Contrato do apartamento: assinatura até sexta', hora: '08:12', aprov: 'a1',
+    resumo: 'Pedem o RG, os três últimos holerites e a assinatura digital até sexta, 27. O aluguel ficou em R$ 3.200 com o condomínio.',
+    rascunho: 'Oi, Marta! Mando hoje à tarde o RG e os três últimos holerites, e assino o contrato digital até amanhã cedo. Obrigado!' },
+  { id: 'aurora', de: 'Escola Aurora', assunto: 'Reunião de pais na terça, às 18h', hora: '07:55',
+    resumo: 'Reunião do 3º ano na terça, 1º de dezembro, às 18h. Pedem confirmação até segunda.',
+    rascunho: 'Boa tarde! Confirmo presença na reunião de terça, às 18h. Obrigado.' },
+];
+const GRUPOS_EMAIL = [['Pessoal', 6], ['Trabalho', 9], ['Finanças', 2], ['Newsletters', 3]];
+const ENTREGAS = [
+  { tipo: 'Plano', titulo: 'Plano da semana 48', resumo: '3 blocos de foco e menos volume na quinta, porque você dormiu pouco.', quando: '07:02', de: 'Planejar a semana',
+    md: '<p><b>Foco da semana:</b> fechar a Atlas e assinar o apartamento.</p><ul><li>Qui 14:00–16:00 · relatório trimestral</li><li>Sex 09:00–11:00 · documentação do apartamento</li><li>Seg 09:00–11:00 · fase 2 da Atlas</li></ul><p>Quinta ficou mais leve: você dormiu 6h10 e as notas dizem que o humor cai no dia seguinte.</p>' },
+  { tipo: 'Rascunho', titulo: 'Resposta para a Imobiliária Lar', resumo: 'Pronta. O envio espera o seu ok em Aprovações.', quando: '08:34', de: 'Triagem de e-mail',
+    md: '<p>“Oi, Marta! Mando hoje à tarde o RG e os três últimos holerites, e assino o contrato digital até amanhã cedo. Obrigado!”</p>' },
+  { tipo: 'Resumo', titulo: 'O seu dia em um minuto', resumo: '7 compromissos, 3 e-mails pedem você, e Lisboa ficou mais barata.', quando: '07:00', de: 'Resumo do dia',
+    md: '<p>A reunião com a Ana às 11h é o ponto do dia: a v3 chegou às 08:41 e muda o preço da fase 2. Há um vão livre das 16:00 às 17:30.</p><p>Na memória: faz 9 dias que você não escreve na nota “Metas 2027”.</p>' },
+  { tipo: 'Achado', titulo: 'Lisboa por R$ 3.480, ida e volta', resumo: 'Caiu 14% desde segunda. TAP, de 12 a 26 de abril, com bagagem.', quando: '06:00', de: 'Vigia de passagens',
+    md: '<p>GRU → LIS em 12 de abril e LIS → GRU em 26 de abril, 1 bagagem. Era R$ 4.050 na segunda.</p><p>O vigia parou para você decidir se segura a tarifa por 48 h (sem custo).</p>' },
+  { tipo: 'Relatório', titulo: 'Gastos de novembro até hoje', resumo: 'R$ 6.840 de R$ 8.000. Delivery 38% acima da média.', quando: 'ontem', de: 'Conferir finanças',
+    md: '<p>Faltam R$ 1.160 para o teto do mês, com 4 dias pela frente. O delivery somou R$ 912 (média: R$ 660).</p>' },
+];
+const APROVACOES = [
+  { id: 'a1', rotina: 'Triagem de e-mail', quando: 'hoje, 08:34', quer: 'Enviar a resposta para a Imobiliária Lar', email: 'lar',
+    previa: 'Para: marta@imobiliarialar.com.br\nOi, Marta! Mando hoje à tarde o RG e os três últimos holerites, e assino o contrato digital até amanhã cedo. Obrigado!',
+    porque: 'Um e-mail sai em seu nome, então a rotina para antes de enviar.' },
+  { id: 'a2', rotina: 'Vigia de passagens', quando: 'hoje, 06:00', quer: 'Segurar a tarifa de Lisboa por 48 h (R$ 3.480)',
+    previa: 'TAP · GRU → LIS 12 abr · LIS → GRU 26 abr · 1 bagagem\nSem custo agora; a compra continua com você.',
+    porque: 'Mexe na sua conta da companhia, então a rotina para antes.' },
+];
+const DIARIO = {
+  sequencia: 12, escritos: 22, diasMes: 30, hoje: 26,
+  pergunta: 'Ontem você dormiu 6h10 e mesmo assim correu cedo. Como está a energia agora, antes da reunião com a Ana?',
+  dias: [
+    { d: 'qua, 25 nov', t: 'A proposta saiu, mas o dia pesou', humor: 'humor ↓', sono: '6h10' },
+    { d: 'ter, 24 nov', t: 'Visita ao apartamento da Rua Bahia', humor: 'humor ↑', sono: '7h40' },
+    { d: 'seg, 23 nov', t: 'A semana começou leve', humor: 'humor →', sono: '7h05' },
+    { d: 'dom, 22 nov', t: 'Almoço longo com a Lu e o pai', humor: 'humor ↑', sono: '8h20' },
+  ],
+  padrao: 'Das 6 vezes em que você dormiu menos de 6h30 este mês, o humor caiu no dia seguinte em 5. Correr cedo segurou o humor em 3 delas.',
+  semEscrever: new Set([3, 9, 17]),
+};
+
+// a memória: os tipos de nota e as estrelas com nome
+const TIPOS = {
+  nota: { nome: 'Notas', cor: '#9cc8ff', n: 612 },
+  diario: { nome: 'Diário', cor: '#ffd58a', n: 431 },
+  pessoa: { nome: 'Pessoas', cor: '#ff9cc0', n: 86 },
+  projeto: { nome: 'Projetos', cor: '#ff7a3d', n: 54 },
+  artefato: { nome: 'Artefatos', cor: '#7af0d0', n: 39 },
+  entrega: { nome: 'Entregas', cor: '#c4b3ff', n: 62 },
+};
+const NOTAS_NOMEADAS = [
+  ['projeto', 'Proposta Atlas', 'projetos/atlas.md', 'atlas ana trabalho preco'],
+  ['projeto', 'Apartamento da Rua Bahia', 'projetos/apartamento.md', 'apartamento casa marta'],
+  ['projeto', 'Viagem a Lisboa', 'projetos/lisboa.md', 'lisboa viagem passagem'],
+  ['projeto', 'Relatório trimestral Q4', 'projetos/relatorio-q4.md', 'trabalho relatorio'],
+  ['projeto', 'Reforma do escritório', 'projetos/escritorio.md', 'casa'],
+  ['pessoa', 'Ana Ribeiro', 'pessoas/ana-ribeiro.md', 'atlas ana trabalho'],
+  ['pessoa', 'Caio Lima', 'pessoas/caio-lima.md', 'atlas trabalho'],
+  ['pessoa', 'Marta, da Imobiliária Lar', 'pessoas/marta.md', 'apartamento marta'],
+  ['pessoa', 'Pai', 'pessoas/pai.md', 'familia'],
+  ['pessoa', 'Lu', 'pessoas/lu.md', 'familia lisboa'],
+  ['pessoa', 'Dra. Lívia', 'pessoas/dra-livia.md', 'saude'],
+  ['nota', 'Lisboa: roteiro de 14 dias', 'notas/viagens/lisboa-roteiro.md', 'lisboa viagem'],
+  ['nota', 'Bairros de Lisboa', 'notas/viagens/lisboa-bairros.md', 'lisboa'],
+  ['nota', 'Como precificar projetos', 'notas/trabalho/precificacao.md', 'preco atlas trabalho'],
+  ['nota', 'Ideias para a Atlas', 'notas/trabalho/atlas-ideias.md', 'atlas'],
+  ['nota', 'Checklist de mudança', 'notas/casa/mudanca.md', 'apartamento casa'],
+  ['nota', 'Documentos para alugar', 'notas/casa/documentos.md', 'apartamento marta'],
+  ['nota', 'Sono e treino', 'notas/saude/sono-e-treino.md', 'sono energia humor saude'],
+  ['nota', 'Livro: Quatro mil semanas', 'notas/leituras/quatro-mil-semanas.md', 'leitura tempo'],
+  ['nota', 'Pão de fermentação natural', 'notas/casa/pao.md', 'casa'],
+  ['nota', 'Metas 2027', 'notas/metas-2027.md', 'metas lisboa'],
+  ['diario', '25 nov · A proposta saiu', 'diario/2026-11-25.md', 'atlas sono humor'],
+  ['diario', '24 nov · Visita ao apartamento', 'diario/2026-11-24.md', 'apartamento humor'],
+  ['diario', '23 nov · A semana começou leve', 'diario/2026-11-23.md', 'humor'],
+  ['diario', '19 nov · Dormi mal de novo', 'diario/2026-11-19.md', 'sono energia humor'],
+  ['diario', '12 nov · Corrida de 10 km', 'diario/2026-11-12.md', 'saude energia'],
+  ['artefato', 'Comparador de apartamentos', 'artefatos/apartamentos.html', 'apartamento'],
+  ['artefato', 'Gastos de novembro', 'artefatos/gastos-novembro.html', 'financas'],
+  ['artefato', 'Mapa do roteiro de Lisboa', 'artefatos/lisboa-roteiro.html', 'lisboa'],
+  ['artefato', 'Humor × treino', 'artefatos/humor-treino.html', 'humor sono saude'],
+  ['entrega', 'Plano da semana 48', 'entregas/2026-11-26-plano.md', 'atlas apartamento'],
+  ['entrega', 'Achado: Lisboa por R$ 3.480', 'entregas/2026-11-26-lisboa.md', 'lisboa passagem'],
+  ['entrega', 'Resumo de 25 nov', 'entregas/2026-11-25-resumo.md', 'atlas'],
+];
+const RESPOSTAS = [
+  { chaves: ['lisboa', 'viagem', 'passagem', 'portugal'], tags: ['lisboa'],
+    txt: 'Você planeja Lisboa de 12 a 26 de abril, com a Lu. O roteiro tem 14 dias, 4 deles no Porto, e Alfama é o bairro que mais aparece nas suas notas. A passagem caiu hoje para R$ 3.480.' },
+  { chaves: ['atlas', 'ana', 'proposta', 'preço', 'preco', 'caio'], tags: ['atlas'],
+    txt: 'A Atlas está na v3: a fase 2 baixou para R$ 42 mil e o módulo de relatórios saiu. Na sua nota de precificação, o piso para esse escopo era R$ 45 mil, e foi a Ana quem pediu o corte.' },
+  { chaves: ['apartamento', 'aluguel', 'marta', 'contrato', 'mudança', 'mudanca'], tags: ['apartamento'],
+    txt: 'O apartamento da Rua Bahia sai por R$ 3.200 com o condomínio. A assinatura vai até sexta, e o checklist diz que faltam o RG e os três últimos holerites.' },
+  { chaves: ['sono', 'dormir', 'energia', 'humor', 'cansado', 'cansaço', 'treino'], tags: ['sono', 'humor'],
+    txt: 'Quando você dorme menos de 6h30, o humor cai no dia seguinte em 5 de 6 vezes. Correr cedo segurou o humor em 3 delas; o artefato “Humor × treino” mostra os 30 dias.' },
+];
+
+// =================================================================== palco
+const canvas = $('#cena');
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
+catch (e) { $('#falha').style.display = 'grid'; throw e; }
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+const cena = new THREE.Scene();
+cena.background = new THREE.Color('#020309');
+const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.1, 900);
+const pmrem = new THREE.PMREMGenerator(renderer);
+cena.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+cena.environmentIntensity = 0.4;
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(cena, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.6, 0.42, 0.42);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+const luzNucleo = new THREE.PointLight('#ffd9a8', 420, 0, 2);
+cena.add(luzNucleo);
+const luzFria = new THREE.DirectionalLight('#9fb8ff', 0.6);
+luzFria.position.set(-10, 20, 30);
+cena.add(luzFria);
+cena.add(new THREE.AmbientLight('#1a2040', 0.35));
+
+const uTempo = { value: 0 };
+const uPix = { value: renderer.getPixelRatio() * innerHeight / 900 };
+
+// textura de brilho (para sprites)
+function texBrilho(int = 1) {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, `rgba(255,255,255,${int})`); gr.addColorStop(.18, `rgba(255,255,255,${.45 * int})`); gr.addColorStop(.5, `rgba(255,255,255,${.08 * int})`); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const BRILHO = texBrilho();
+function brilho(cor, tam, op = 1) {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: BRILHO, color: cor, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false }));
+  s.scale.setScalar(tam); return s;
+}
+
+// =================================================================== fundo: céu de estrelas e nebulosa
+{
+  const N = 7000, pos = new Float32Array(N * 3), cor = new Float32Array(N * 3), tam = new Float32Array(N), sem = new Float32Array(N);
+  const paleta = ['#ffffff', '#cfe0ff', '#ffe6c9', '#b9c8ff', '#ffd2d2'].map((c) => new THREE.Color(c));
+  for (let i = 0; i < N; i++) {
+    const th = rnd() * TAU, ph = Math.acos(2 * rnd() - 1), r = 260 + rnd() * 120;
+    pos.set([r * Math.sin(ph) * Math.cos(th), r * Math.cos(ph), r * Math.sin(ph) * Math.sin(th)], i * 3);
+    const c = paleta[Math.floor(rnd() * paleta.length)].clone().multiplyScalar(.35 + rnd() * .65);
+    cor.set([c.r, c.g, c.b], i * 3); tam[i] = 1.2 + Math.pow(rnd(), 6) * 7; sem[i] = rnd();
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aCor', new THREE.BufferAttribute(cor, 3));
+  g.setAttribute('aTam', new THREE.BufferAttribute(tam, 1)); g.setAttribute('aSem', new THREE.BufferAttribute(sem, 1));
+  cena.add(new THREE.Points(g, new THREE.ShaderMaterial({
+    uniforms: { uTempo, uPix }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute vec3 aCor; attribute float aTam; attribute float aSem; uniform float uTempo; uniform float uPix; varying vec3 vCor;
+      void main(){ vCor = aCor * (0.7 + 0.3 * sin(uTempo * (0.6 + aSem) + aSem * 60.0)); vec4 mv = modelViewMatrix * vec4(position,1.0); gl_Position = projectionMatrix * mv; gl_PointSize = aTam * uPix; }`,
+    fragmentShader: `varying vec3 vCor; void main(){ float d = length(gl_PointCoord - 0.5); float a = pow(smoothstep(0.5, 0.0, d), 2.0); gl_FragColor = vec4(vCor * a, 1.0); }`,
+  })));
+  // nebulosa de fundo
+  const neb = new THREE.Mesh(new THREE.SphereGeometry(400, 48, 24), new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false,
+    vertexShader: `varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+    fragmentShader: `varying vec3 vD;
+      float h(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7))) * 43758.5453); }
+      float n(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+        return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x), mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x), f.y),
+                   mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x), mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x), f.y), f.z); }
+      float fbm(vec3 p){ float v = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { v += a * n(p); p *= 2.03; a *= 0.5; } return v; }
+      void main(){ vec3 d = normalize(vD); float f = fbm(d * 2.6 + vec3(3.0)); float g = fbm(d * 5.0 - vec3(7.0));
+        float faixa = exp(-pow(d.y * 2.4 + 0.25, 2.0));
+        vec3 c = vec3(0.012, 0.014, 0.035);
+        c += vec3(0.20, 0.07, 0.30) * pow(f, 3.0) * 0.3 * faixa;
+        c += vec3(0.05, 0.12, 0.30) * pow(g, 4.0) * 0.3;
+        c += vec3(0.32, 0.10, 0.06) * pow(fbm(d * 3.3 + vec3(11.0)), 5.0) * 0.3 * faixa;
+        gl_FragColor = vec4(c, 1.0); }`,
+  }));
+  cena.add(neb);
+}
+
+// =================================================================== a galáxia (a memória)
+const galaxia = new THREE.Group();          // inclinação fixa
+const giro = new THREE.Group();             // gira devagar
+galaxia.add(giro);
+galaxia.rotation.set(0.16, 0, 0.1);
+if (innerWidth / innerHeight < .9) galaxia.scale.setScalar(.5);
+cena.add(galaxia);
+const R_GAL = 10;
+
+const matPontos = (extra = {}) => new THREE.ShaderMaterial({
+  uniforms: { uTempo, uPix, uAlfa: { value: extra.alfa ?? 1 }, uEsc: { value: extra.esc ?? 60 } },
+  transparent: true, depthWrite: false, blending: extra.blending ?? THREE.AdditiveBlending,
+  vertexShader: `attribute vec3 aCor; attribute float aTam; attribute float aSem; uniform float uTempo; uniform float uPix; uniform float uEsc; varying vec3 vCor; varying float vBri;
+    void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); gl_Position = projectionMatrix * mv;
+      gl_PointSize = aTam * uPix * (uEsc / -mv.z); vCor = aCor; vBri = 0.78 + 0.22 * sin(uTempo * 1.7 + aSem * 90.0); }`,
+  fragmentShader: `uniform float uAlfa; varying vec3 vCor; varying float vBri;
+    void main(){ float d = length(gl_PointCoord - 0.5); float a = pow(smoothstep(0.5, 0.0, d), 1.7) * uAlfa * vBri; ${extra.escuro ? 'gl_FragColor = vec4(vCor, a);' : 'gl_FragColor = vec4(vCor * a, 1.0);'} }`,
+});
+function nuvem(N, gerar, mat) {
+  const pos = new Float32Array(N * 3), cor = new Float32Array(N * 3), tam = new Float32Array(N), sem = new Float32Array(N);
+  for (let i = 0; i < N; i++) { const p = gerar(i); pos.set(p.p, i * 3); cor.set(p.c, i * 3); tam[i] = p.t; sem[i] = rnd(); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aCor', new THREE.BufferAttribute(cor, 3));
+  g.setAttribute('aTam', new THREE.BufferAttribute(tam, 1)); g.setAttribute('aSem', new THREE.BufferAttribute(sem, 1));
+  return new THREE.Points(g, mat);
+}
+const BRACOS = 4;
+const pontoNoBraco = (r, espalha = 1, desvio = 0) => {
+  const braco = Math.floor(rnd() * BRACOS) / BRACOS * TAU;
+  const a = braco + r * 0.58 + desvio + gauss() * 0.16 * espalha;
+  const esp = Math.pow(rnd(), 2) * (0.2 + r * 0.08) * espalha;
+  return [Math.cos(a) * r + gauss() * esp, gauss() * 0.11 * (1.3 - r / R_GAL), Math.sin(a) * r + gauss() * esp];
+};
+{
+  const cN = new THREE.Color('#fff1d6'), cM = new THREE.Color('#ffb07a'), cB = new THREE.Color('#7fa4ff'), cF = new THREE.Color('#8e74ff'), cR = new THREE.Color('#ff6fae');
+  const corR = (t) => t < .16 ? cN.clone().lerp(cM, t / .16) : t < .5 ? cM.clone().lerp(cB, (t - .16) / .34) : cB.clone().lerp(cF, Math.min(1, (t - .5) / .5));
+  // estrelas
+  giro.add(nuvem(46000, (i) => {
+    let p, r;
+    if (rnd() < .2) { r = Math.abs(gauss()) * 1.25; const th = rnd() * TAU, ph = Math.acos(2 * rnd() - 1); p = [r * Math.sin(ph) * Math.cos(th), r * Math.cos(ph) * .5, r * Math.sin(ph) * Math.sin(th)]; }
+    else { r = Math.pow(rnd(), 1.3) * R_GAL + .35; p = pontoNoBraco(r); }
+    const t = Math.min(1, r / R_GAL);
+    const c = (rnd() < .025 && t > .25 ? cR.clone() : corR(t)).multiplyScalar(t < .16 ? .28 : .5 + rnd() * .4);
+    return { p, c: [c.r, c.g, c.b], t: .5 + Math.pow(rnd(), 3) * 2.2 };
+  }, matPontos()));
+  // nuvens de gás (grandes e tênues)
+  giro.add(nuvem(700, () => {
+    const r = 1.2 + Math.pow(rnd(), .9) * R_GAL * .95; const p = pontoNoBraco(r, .7, .05);
+    const c = [cB, cF, cR, cM][Math.floor(rnd() * 4)].clone().multiplyScalar(.9);
+    return { p, c: [c.r, c.g, c.b], t: 14 + rnd() * 30 };
+  }, matPontos({ alfa: .035 })));
+  // poeira escura na borda interna dos braços
+  const poeira = nuvem(3200, () => { const r = 1.6 + Math.pow(rnd(), 1.1) * R_GAL * .85; return { p: pontoNoBraco(r, .55, -.22), c: [.008, .008, .02], t: 5 + rnd() * 9 }; },
+    matPontos({ alfa: .42, escuro: true, blending: THREE.NormalBlending }));
+  poeira.renderOrder = 2;
+  giro.add(poeira);
+  // o núcleo
+  const nucleo = brilho('#ffe2b8', 6, .6); giro.add(nucleo);
+  const nucleo2 = brilho('#fff6e6', 1.8, .8); giro.add(nucleo2);
+}
+
+// as estrelas que são notas
+const NOTAS = [];
+const uRealce = { value: 0 };
+let pontosNotas;
+{
+  const tipos = Object.keys(TIPOS), pesos = tipos.map((t) => TIPOS[t].n);
+  const total = pesos.reduce((a, b) => a + b, 0);
+  const sorteiaTipo = () => { let x = rnd() * total; for (let i = 0; i < tipos.length; i++) { x -= pesos[i]; if (x < 0) return tipos[i]; } return 'nota'; };
+  const genericos = {
+    nota: ['Ideias soltas de %d', 'Reunião de %d', 'Leitura de %d', 'Lista de compras %d', 'Rascunho de post %d', 'Aula de inglês %d'],
+    diario: ['Diário de %d', 'Dia %d'], pessoa: ['Contato %d'], projeto: ['Projeto antigo %d'], artefato: ['Gráfico %d'], entrega: ['Resumo de %d', 'Plano da semana %d'],
+  };
+  const meses = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out'];
+  NOTAS_NOMEADAS.forEach(([tipo, titulo, caminho, tags]) => NOTAS.push({ tipo, titulo, caminho, tags: tags.split(' '), nomeada: true }));
+  for (let i = NOTAS.length; i < 190; i++) {
+    const tipo = sorteiaTipo(); const mod = genericos[tipo][Math.floor(rnd() * genericos[tipo].length)];
+    const ref = tipo === 'entrega' && mod.includes('semana') ? String(20 + Math.floor(rnd() * 27)) : `${1 + Math.floor(rnd() * 28)} ${meses[Math.floor(rnd() * 10)]}`;
+    NOTAS.push({ tipo, titulo: mod.replace('%d', ref), caminho: `${tipo === 'diario' ? 'diario' : tipo + 's'}/…`, tags: [], nomeada: false });
+  }
+  const pos = new Float32Array(NOTAS.length * 3), cor = new Float32Array(NOTAS.length * 3), tam = new Float32Array(NOTAS.length), sem = new Float32Array(NOTAS.length), est = new Float32Array(NOTAS.length);
+  NOTAS.forEach((n, i) => {
+    const r = 1.8 + Math.pow(rnd(), .8) * (R_GAL - 2.2);
+    const p = pontoNoBraco(r, .5); n.pos = new THREE.Vector3(...p);
+    pos.set(p, i * 3); const c = new THREE.Color(TIPOS[n.tipo].cor); cor.set([c.r, c.g, c.b], i * 3);
+    tam[i] = n.nomeada ? 5.2 : 3 + rnd() * 1.6; sem[i] = rnd();
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aCor', new THREE.BufferAttribute(cor, 3));
+  g.setAttribute('aTam', new THREE.BufferAttribute(tam, 1)); g.setAttribute('aSem', new THREE.BufferAttribute(sem, 1)); g.setAttribute('aEst', new THREE.BufferAttribute(est, 1));
+  pontosNotas = new THREE.Points(g, new THREE.ShaderMaterial({
+    uniforms: { uTempo, uPix, uRealce }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute vec3 aCor; attribute float aTam; attribute float aSem; attribute float aEst; uniform float uTempo; uniform float uPix; uniform float uRealce;
+      varying vec3 vCor; varying float vEst; varying float vA;
+      void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); gl_Position = projectionMatrix * mv;
+        float pul = 0.85 + 0.15 * sin(uTempo * 2.2 + aSem * 50.0);
+        gl_PointSize = aTam * uPix * (60.0 / -mv.z) * (1.0 + aEst * 0.7) * pul;
+        vCor = aCor; vEst = aEst; vA = mix(1.0, aEst > 0.5 ? 1.0 : 0.28, uRealce); }`,
+    fragmentShader: `varying vec3 vCor; varying float vEst; varying float vA;
+      void main(){ float d = length(gl_PointCoord - 0.5); float nuc = smoothstep(0.17, 0.0, d); float halo = pow(smoothstep(0.5, 0.0, d), 2.4) * 0.55;
+        float anel = vEst > 1.5 ? smoothstep(0.03, 0.0, abs(d - 0.42)) * 0.9 : 0.0;
+        vec3 c = vCor * (halo + nuc * 0.9) * 1.6 + vec3(1.0) * nuc * 0.65 + vCor * anel;
+        gl_FragColor = vec4(c * vA, 1.0); }`,
+  }));
+  pontosNotas.renderOrder = 3;
+  giro.add(pontosNotas);
+}
+const ligacoesGeo = new THREE.BufferGeometry();
+ligacoesGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(600 * 3), 3));
+ligacoesGeo.setDrawRange(0, 0);
+const ligacoes = new THREE.LineSegments(ligacoesGeo, new THREE.LineBasicMaterial({ color: '#ffe4b0', transparent: true, opacity: .55, blending: THREE.AdditiveBlending, depthWrite: false }));
+giro.add(ligacoes);
+
+function realcar(indices, selecionada = null) {
+  const est = pontosNotas.geometry.attributes.aEst;
+  est.array.fill(0);
+  indices.forEach((i) => { est.array[i] = 1; });
+  if (selecionada != null) est.array[selecionada] = 2;
+  est.needsUpdate = true;
+  uRealce.value = indices.length ? 1 : 0;
+  // fios entre as notas: da selecionada para as outras; sem selecionada, uma corrente pela ordem
+  const arr = ligacoesGeo.attributes.position.array; let k = 0;
+  const par = (a, b) => { if (k > arr.length - 6) return; arr.set([...NOTAS[a].pos.toArray(), ...NOTAS[b].pos.toArray()], k); k += 6; };
+  if (selecionada != null) indices.forEach((i) => i !== selecionada && par(selecionada, i));
+  else for (let i = 1; i < indices.length; i++) par(indices[i - 1], indices[i]);
+  ligacoesGeo.attributes.position.needsUpdate = true;
+  ligacoesGeo.setDrawRange(0, k / 3);
+}
+const ligadas = (i) => { const n = NOTAS[i]; if (!n.tags.length) return []; return NOTAS.map((m, j) => j !== i && m.tags.some((t) => n.tags.includes(t)) ? j : -1).filter((j) => j >= 0); };
+
+// =================================================================== materiais dos corpos
+const ceramica = new THREE.MeshPhysicalMaterial({ color: '#c9c4bc', roughness: .3, clearcoat: 1, clearcoatRoughness: .1, envMapIntensity: .55 });
+const cromo = new THREE.MeshStandardMaterial({ color: '#dfe6f2', metalness: 1, roughness: .12, envMapIntensity: 1.6 });
+const hdr = (hex, k) => new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(k), toneMapped: false });
+function texCanvas(w, h, pintar) { const c = document.createElement('canvas'); c.width = w; c.height = h; pintar(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
+
+// =================================================================== os corpos em volta
+const CORPOS = {};
+const POS_ALTO = {
+  agenda: new THREE.Vector3(-4.6, 8.6, 0), email: new THREE.Vector3(4.6, 8.4, 0), aprovacoes: new THREE.Vector3(0, 14, -5),
+  diario: new THREE.Vector3(-4.6, -7.4, 4), entregas: new THREE.Vector3(4.6, -7.6, 4),
+};
+const retrato = () => innerWidth / innerHeight < .9;
+const POS_LARGO = {
+  agenda: new THREE.Vector3(-16.5, 4.2, -4),
+  email: new THREE.Vector3(16.5, 4.0, -4),
+  aprovacoes: new THREE.Vector3(0.5, 8.6, -15),
+  diario: new THREE.Vector3(-14, -3.6, 7),
+  entregas: new THREE.Vector3(14, -3.4, 7),
+};
+const POS = {};
+Object.keys(POS_LARGO).forEach((k) => { POS[k] = (retrato() ? POS_ALTO : POS_LARGO)[k].clone(); });
+const DESTAQUE = { agenda: '#8fd3ff', diario: '#ffd58a', email: '#a9b8ff', entregas: '#dfe9ff', aprovacoes: '#ff6a2b' };
+
+function novoCorpo(id, raioHit) {
+  const g = new THREE.Group(); g.position.copy(POS[id]);
+  const hit = new THREE.Mesh(new THREE.SphereGeometry(raioHit, 16, 12), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+  hit.userData.corpo = id; g.add(hit);
+  const miolo = new THREE.Group(); g.add(miolo);
+  cena.add(g);
+  CORPOS[id] = { id, g, miolo, hit, raio: raioHit, escala: 0, alvoEsc: 1, quente: 0 };
+  if (retrato()) hit.scale.setScalar(.62);
+  return CORPOS[id];
+}
+
+// ---------- Agenda: um planeta com o anel das 24 horas
+{
+  const c = novoCorpo('agenda', 3.2);
+  const mapa = texCanvas(512, 256, (g, w, h) => {
+    const r = sorte(7);
+    for (let y = 0; y < h; y++) {
+      const v = y / h; const onda = Math.sin(v * 38 + Math.sin(v * 9) * 2) * .5 + .5; const fina = Math.sin(v * 140) * .5 + .5;
+      const a = [150 + onda * 70, 190 + onda * 40, 225]; const b = [26, 42, 78];
+      const k = .2 + onda * .55 + fina * .1;
+      g.fillStyle = `rgb(${a.map((x, i) => Math.round(b[i] + (x - b[i]) * k)).join(',')})`; g.fillRect(0, y, w, 1);
+    }
+    for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(255,255,255,${r() * .08})`; g.fillRect(r() * w, r() * h, 20 + r() * 80, 1 + r() * 2); }
+    g.fillStyle = 'rgba(255,210,150,.55)'; g.beginPath(); g.ellipse(w * .62, h * .62, 22, 9, 0, 0, TAU); g.fill();
+  });
+  const planeta = new THREE.Mesh(new THREE.SphereGeometry(1.25, 64, 32), new THREE.MeshStandardMaterial({ map: mapa, roughness: .85, metalness: 0 }));
+  planeta.rotation.z = .35; c.miolo.add(planeta); c.planeta = planeta;
+  c.miolo.add(brilho('#8fd3ff', 4.0, .16));
+  const anel = new THREE.Group(); anel.rotation.set(-1.08, .18, .1); c.miolo.add(anel); c.anel = anel;
+  const RI = 2.05, RE = 2.5;
+  const ang = (min) => Math.PI / 2 - (min / 1440) * TAU;
+  // marcas das horas
+  const marcas = [];
+  for (let h = 0; h < 24; h++) { const a = ang(h * 60), l = h % 6 === 0 ? .26 : .12; marcas.push(Math.cos(a) * (RE + .05), Math.sin(a) * (RE + .05), 0, Math.cos(a) * (RE + .05 + l), Math.sin(a) * (RE + .05 + l), 0); }
+  const gm = new THREE.BufferGeometry(); gm.setAttribute('position', new THREE.Float32BufferAttribute(marcas, 3));
+  anel.add(new THREE.LineSegments(gm, new THREE.LineBasicMaterial({ color: '#cfe0ff', transparent: true, opacity: .45 })));
+  [0, 6, 12, 18].forEach((h) => {
+    const t = texCanvas(128, 64, (g) => { g.fillStyle = 'rgba(220,230,255,.85)'; g.font = '300 40px Inter Tight, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(h).padStart(2, '0'), 64, 34); });
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
+    const a = ang(h * 60); sp.position.set(Math.cos(a) * (RE + .62), Math.sin(a) * (RE + .62), 0); sp.scale.set(.56, .28, 1); anel.add(sp);
+  });
+  const trilho = new THREE.Mesh(new THREE.RingGeometry(RI - .02, RE + .02, 128), new THREE.MeshBasicMaterial({ color: '#8fa6d8', transparent: true, opacity: .07, side: THREE.DoubleSide, depthWrite: false }));
+  anel.add(trilho);
+  c.arcos = {};
+  EVENTOS.forEach((e) => {
+    const a0 = ang(hm(e.fim)), a1 = ang(hm(e.ini));
+    const m = new THREE.Mesh(new THREE.RingGeometry(RI, RE, 48, 1, a0 + .012, a1 - a0 - .024), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .3, side: THREE.DoubleSide, depthWrite: false, toneMapped: false }));
+    anel.add(m); c.arcos[e.id] = m;
+  });
+  const livre = new THREE.Mesh(new THREE.RingGeometry(RI + .18, RE - .18, 32, 1, ang(hm(LIVRE.fim)) + .01, ang(hm(LIVRE.ini)) - ang(hm(LIVRE.fim)) - .02),
+    new THREE.MeshBasicMaterial({ color: '#7cf0b5', transparent: true, opacity: .35, side: THREE.DoubleSide, depthWrite: false }));
+  anel.add(livre);
+  // o ponteiro do agora
+  const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, RE + .5, 0], 3));
+  const ponteiro = new THREE.Group(); anel.add(ponteiro);
+  ponteiro.add(new THREE.Line(pg, new THREE.LineBasicMaterial({ color: '#ff8a4f', transparent: true, opacity: .9, toneMapped: false })));
+  const ponta = new THREE.Mesh(new THREE.SphereGeometry(.07, 12, 8), hdr('#ff6a2b', 3)); ponta.position.y = RE + .5; ponteiro.add(ponta);
+  c.ponteiro = ponteiro; c.ang = ang;
+}
+
+// ---------- Diário: uma lua cuja fase é o mês escrito, com os 30 dias em volta
+{
+  const c = novoCorpo('diario', 2.4);
+  const mapa = texCanvas(512, 256, (g, w, h) => {
+    const r = sorte(11); g.fillStyle = '#cfc8bb'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 1600; i++) { g.fillStyle = `rgba(${r() < .5 ? '255,250,240' : '90,84,76'},${r() * .12})`; g.fillRect(r() * w, r() * h, 2 + r() * 8, 2 + r() * 8); }
+    for (let i = 0; i < 70; i++) { const x = r() * w, y = h * (.22 + r() * .56), rr = 2 + Math.pow(r(), 3) * 26;
+      g.fillStyle = 'rgba(70,64,58,.35)'; g.beginPath(); g.arc(x, y, rr, 0, TAU); g.fill();
+      g.strokeStyle = 'rgba(255,250,240,.35)'; g.lineWidth = 1.2; g.beginPath(); g.arc(x - rr * .12, y - rr * .12, rr, Math.PI * .9, Math.PI * 1.7); g.stroke(); }
+  });
+  const uFase = { value: DIARIO.escritos / DIARIO.diasMes };
+  const lua = new THREE.Mesh(new THREE.SphereGeometry(1.0, 64, 32), new THREE.ShaderMaterial({
+    uniforms: { uMapa: { value: mapa }, uFase },
+    vertexShader: `varying vec2 vUv; varying vec3 vN; void main(){ vUv = uv; vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+    fragmentShader: `uniform sampler2D uMapa; uniform float uFase; varying vec2 vUv; varying vec3 vN;
+      void main(){ float a = (1.0 - uFase) * 3.14159; vec3 L = normalize(vec3(sin(a), 0.18, cos(a)));
+        float d = dot(normalize(vN), L); float luz = smoothstep(-0.04, 0.3, d);
+        vec3 base = texture2D(uMapa, vUv).rgb; vec3 col = base * (0.025 + luz * 0.58);
+        float borda = pow(1.0 - max(dot(normalize(vN), vec3(0,0,1)), 0.0), 3.0); col += vec3(1.0, 0.85, 0.6) * borda * 0.12 * luz;
+        gl_FragColor = vec4(col, 1.0); }`,
+  }));
+  c.miolo.add(lua); c.lua = lua; c.uFase = uFase;
+  c.miolo.add(brilho('#ffd58a', 3.0, .1));
+  const dias = new THREE.Group(); dias.rotation.set(-1.2, .2, 0); c.miolo.add(dias); c.dias = [];
+  for (let d = 1; d <= DIARIO.diasMes; d++) {
+    const a = Math.PI / 2 - (d - 1) / DIARIO.diasMes * TAU, r = 1.75;
+    const escrito = d < DIARIO.hoje && !DIARIO.semEscrever.has(d), hoje = d === DIARIO.hoje;
+    const m = new THREE.Mesh(new THREE.SphereGeometry(hoje ? .07 : .045, 10, 8), escrito ? hdr('#ffd58a', 1.1) : hoje ? hdr('#ffffff', 1.6) : new THREE.MeshBasicMaterial({ color: '#4a4f63' }));
+    m.position.set(Math.cos(a) * r, Math.sin(a) * r, 0); dias.add(m); c.dias.push(m);
+  }
+}
+
+// ---------- E-mail: um pulsar que puxa as mensagens; as que pedem você orbitam perto, em brasa
+{
+  const c = novoCorpo('email', 2.6);
+  c.miolo.add(new THREE.Mesh(new THREE.SphereGeometry(.3, 32, 16), hdr('#dfe9ff', 1.8)));
+  c.miolo.add(brilho('#a9b8ff', 3.6, .35));
+  c.miolo.add(brilho('#ffffff', 1.1, .7));
+  const eixo = new THREE.Group(); eixo.rotation.set(.5, 0, -.45); c.miolo.add(eixo); c.eixo = eixo;
+  const feixeMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uTempo },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+    fragmentShader: `varying vec2 vUv; uniform float uTempo; void main(){ float a = pow(1.0 - vUv.y, 1.8) * (0.6 + 0.4 * sin(vUv.y * 30.0 - uTempo * 6.0)) * 0.22; gl_FragColor = vec4(vec3(0.62, 0.72, 1.0) * a, 1.0); }`,
+  });
+  for (const s of [1, -1]) { const f = new THREE.Mesh(new THREE.CylinderGeometry(.34, .02, 3.4, 32, 1, true), feixeMat); f.position.y = s * 1.7; if (s < 0) f.rotation.z = Math.PI; eixo.add(f); }
+  // o disco que puxa as mensagens
+  const N = 1400, r0 = new Float32Array(N), a0 = new Float32Array(N), yy = new Float32Array(N);
+  for (let i = 0; i < N; i++) { r0[i] = rnd() * 2.3; a0[i] = rnd() * TAU; yy[i] = gauss(); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+  g.setAttribute('aR', new THREE.BufferAttribute(r0, 1)); g.setAttribute('aA', new THREE.BufferAttribute(a0, 1)); g.setAttribute('aY', new THREE.BufferAttribute(yy, 1));
+  const disco = new THREE.Points(g, new THREE.ShaderMaterial({
+    uniforms: { uTempo, uPix }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute float aR; attribute float aA; attribute float aY; uniform float uTempo; uniform float uPix; varying float vK;
+      void main(){ float r = 0.45 + mod(aR - uTempo * 0.35, 2.3); float a = aA + uTempo * (1.4 / r);
+        vec3 p = vec3(cos(a) * r, aY * 0.04 * r, sin(a) * r); vK = 1.0 - (r - 0.45) / 2.3;
+        vec4 mv = modelViewMatrix * vec4(p,1.0); gl_Position = projectionMatrix * mv; gl_PointSize = (1.2 + vK * 2.0) * uPix * (24.0 / -mv.z); }`,
+    fragmentShader: `varying float vK; void main(){ float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.0, d) * (0.25 + vK * 0.9); gl_FragColor = vec4(mix(vec3(0.45,0.5,1.0), vec3(0.95,0.97,1.0), vK) * a, 1.0); }`,
+  }));
+  disco.rotation.set(.35, 0, .25); c.miolo.add(disco);
+  c.satelites = [];
+  const orb = new THREE.Group(); orb.rotation.set(.9, 0, .3); c.miolo.add(orb); c.orb = orb;
+  EMAILS.forEach((e, i) => {
+    const s = new THREE.Group(); s.add(new THREE.Mesh(new THREE.SphereGeometry(.12, 16, 10), hdr('#ff5a33', 2.4))); s.add(brilho('#ff6a2b', 1.1, .9));
+    s.userData = { email: e.id, fase: i / EMAILS.length * TAU, r: 1.2 + i * .12, saindo: 0 }; orb.add(s); c.satelites.push(s);
+  });
+}
+
+// ---------- Entregas: a doca de cerâmica e cromo onde os resultados atracam
+{
+  const c = novoCorpo('entregas', 2.6);
+  const doca = new THREE.Group(); doca.rotation.set(.55, -.35, .2); c.miolo.add(doca); c.doca = doca;
+  doca.add(new THREE.Mesh(new THREE.TorusGeometry(1.25, .2, 48, 160), ceramica));
+  const veio = new THREE.Mesh(new THREE.TorusGeometry(1.25, .205, 8, 160, TAU * .62), cromo); veio.scale.set(1, 1, .45); veio.rotation.z = .4; doca.add(veio);
+  doca.add(new THREE.Mesh(new THREE.TorusGeometry(1.62, .012, 8, 200), hdr('#cfe0ff', .9)));
+  const nucleo = new THREE.Mesh(new THREE.SphereGeometry(.52, 48, 24), cromo); c.miolo.add(nucleo);
+  const olho = new THREE.Mesh(new THREE.SphereGeometry(.09, 16, 10), hdr('#5fb6ff', 6)); olho.position.set(.22, .12, .44); c.miolo.add(olho);
+  c.miolo.add(brilho('#7cc4ff', 1.6, .3));
+  c.capsulas = [];
+  const geoCap = new THREE.CapsuleGeometry(.1, .26, 6, 14);
+  c.novaCapsula = () => {
+    const s = new THREE.Group(); const m = new THREE.Mesh(geoCap, ceramica); m.rotation.z = Math.PI / 2; s.add(m);
+    const luz = new THREE.Mesh(new THREE.SphereGeometry(.035, 8, 6), hdr('#7cc4ff', 5)); luz.position.set(.15, 0, .07); s.add(luz);
+    return s;
+  };
+  ENTREGAS.forEach((_, i) => { const s = c.novaCapsula(); s.userData = { fase: i / ENTREGAS.length * TAU }; doca.add(s); c.capsulas.push(s); });
+}
+
+// ---------- Aprovações: um portal; o que as rotinas pararam fica suspenso na frente dele
+{
+  const c = novoCorpo('aprovacoes', 2.6);
+  const portal = new THREE.Group(); c.miolo.add(portal); c.portal = portal;
+  portal.add(new THREE.Mesh(new THREE.TorusGeometry(1.2, .07, 24, 160), cromo));
+  portal.add(new THREE.Mesh(new THREE.TorusGeometry(1.42, .01, 8, 160), hdr('#ff8a4f', 1.2)));
+  const disco = new THREE.Mesh(new THREE.CircleGeometry(1.15, 96), new THREE.ShaderMaterial({
+    uniforms: { uTempo }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+    fragmentShader: `varying vec2 vUv; uniform float uTempo; void main(){ vec2 p = vUv - 0.5; float r = length(p) * 2.0; float a = atan(p.y, p.x);
+      float s = sin(a * 3.0 + r * 9.0 - uTempo * 1.6) * 0.5 + 0.5; float s2 = sin(a * 5.0 - r * 14.0 + uTempo * 2.3) * 0.5 + 0.5;
+      float borda = smoothstep(1.0, 0.86, r) * smoothstep(0.35, 0.8, r); float miolo = smoothstep(0.3, 0.0, r);
+      vec3 c = mix(vec3(1.0, 0.32, 0.1), vec3(1.0, 0.72, 0.45), s);
+      float alfa = borda * (0.12 + 0.5 * s * s2) + miolo * 0.08;
+      gl_FragColor = vec4(c * alfa, 1.0); }`,
+  }));
+  const fundo = new THREE.Mesh(new THREE.CircleGeometry(1.16, 64), new THREE.MeshBasicMaterial({ color: '#05030a' })); fundo.position.z = -.02; portal.add(fundo);
+  portal.add(disco);
+  c.presos = [];
+  const geoCap = new THREE.CapsuleGeometry(.12, .3, 6, 14);
+  APROVACOES.forEach((a, i) => {
+    const s = new THREE.Group(); const m = new THREE.Mesh(geoCap, ceramica); m.rotation.z = Math.PI / 2; s.add(m);
+    const aura = brilho('#ff6a2b', 1.3, .8); s.add(aura);
+    s.userData = { aprov: a.id, base: new THREE.Vector3((i - (APROVACOES.length - 1) / 2) * .95, -.15, 1.25), aura, saindo: 0 };
+    s.position.copy(s.userData.base); c.miolo.add(s); c.presos.push(s);
+  });
+}
+
+// =================================================================== os filamentos (os tentáculos de luz entre a galáxia e cada corpo)
+const FIOS = {};
+const fioMat = (cor, dir) => new THREE.ShaderMaterial({
+  uniforms: { uTempo, uCor: { value: new THREE.Color(cor) }, uDir: { value: dir }, uBri: { value: 1 }, uFase: { value: rnd() * 10 } },
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+  fragmentShader: `varying vec2 vUv; uniform float uTempo; uniform vec3 uCor; uniform float uDir; uniform float uBri; uniform float uFase;
+    void main(){ float x = vUv.x; float fade = smoothstep(0.0, 0.18, x) * smoothstep(1.0, 0.9, x);
+      float p = fract(x * 2.2 - (uTempo * 0.22 + uFase) * uDir); float pulso = exp(-pow((p - 0.5) * 16.0, 2.0));
+      float a = (0.16 + pulso * 1.1) * fade * uBri; gl_FragColor = vec4(mix(uCor, vec3(1.0), pulso * 0.4) * a, 1.0); }`,
+});
+function montarFios() {
+ Object.values(FIOS).forEach((f) => { f.grupo.removeFromParent(); f.grupo.traverse((o) => o.geometry?.dispose()); });
+ Object.keys(POS).forEach((id) => {
+  const fim = POS[id].clone(); const dir = fim.clone().normalize();
+  const fimCurto = fim.clone().sub(dir.clone().multiplyScalar(CORPOS[id].raio * .55));
+  const ini = dir.clone().multiplyScalar(1.2);
+  const lado = new THREE.Vector3(-dir.z, 0, dir.x).normalize().multiplyScalar(id === 'aprovacoes' ? 4.2 : 1.8);
+  const m1 = ini.clone().lerp(fimCurto, .35).add(new THREE.Vector3(0, 3.2, 0)).add(lado);
+  const m2 = ini.clone().lerp(fimCurto, .72).add(new THREE.Vector3(0, 2.2, 0)).addScaledVector(lado, -.7);
+  const base = new THREE.CatmullRomCurve3([ini, m1, m2, fimCurto]);
+  const N = 120, quadros = base.computeFrenetFrames(N, false);
+  const grupo = new THREE.Group(); cena.add(grupo);
+  const sentido = id === 'email' ? -1 : 1;  // o e-mail entra na memória; o resto sai dela
+  const mats = [];
+  for (let s = 0; s < 3; s++) {
+    const pts = [];
+    for (let i = 0; i <= N; i++) {
+      const t = i / N, p = base.getPointAt(t), amp = Math.sin(Math.PI * t) * .38 * (s === 0 ? .4 : 1), a = t * TAU * 2.2 + s * TAU / 3;
+      p.addScaledVector(quadros.normals[i], Math.cos(a) * amp).addScaledVector(quadros.binormals[i], Math.sin(a) * amp);
+      pts.push(p);
+    }
+    const mat = fioMat(DESTAQUE[id], sentido); mats.push(mat);
+    grupo.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 200, s === 0 ? .03 : .016, 6, false), mat));
+  }
+  FIOS[id] = { base, mats, grupo };
+ });
+}
+montarFios();
+let modoRetrato = retrato();
+function aplicarLayout() {
+  modoRetrato = retrato();
+  Object.keys(POS).forEach((k) => { POS[k].copy((modoRetrato ? POS_ALTO : POS_LARGO)[k]); CORPOS[k].g.position.copy(POS[k]); });
+  galaxia.scale.setScalar(modoRetrato ? .5 : 1);
+  montarFios();
+}
+
+// coisas viajando pelos fios (um resultado indo para Entregas, um pedido aprovado saindo do portal)
+const viagens = [];
+function viajar({ curva, inverso = false, dur = 2.4, cor = '#cfe6ff', aoChegar }) {
+  const s = new THREE.Group(); s.add(new THREE.Mesh(new THREE.SphereGeometry(.12, 12, 8), hdr(cor, 4))); s.add(brilho(cor, 1.6, 1));
+  cena.add(s); viagens.push({ s, curva, inverso, dur, ini: performance.now(), aoChegar });
+}
+
+// =================================================================== câmera
+const CAM = { pos: new THREE.Vector3(0, 12, 39), olha: new THREE.Vector3(0, .2, 0) };
+const CAM_ALTO = { pos: new THREE.Vector3(0, 5, 41), olha: new THREE.Vector3(0, 2.6, 0) };
+const cam = { pos: new THREE.Vector3(0, 64, 96), olha: new THREE.Vector3(0, 0, 0), alvoPos: CAM.pos.clone(), alvoOlha: CAM.olha.clone() };
+const mouse = { x: 0, y: 0, px: -1, py: -1 };
+const estreito = () => innerWidth < 860;
+function enquadrarVisao() {
+  const asp = innerWidth / innerHeight;
+  if (retrato()) { const k = Math.max(1, .5 / asp); return { pos: CAM_ALTO.pos.clone().multiplyScalar(k), olha: CAM_ALTO.olha.clone() }; }
+  const k = asp < 1.75 ? Math.min(2.4, 1.75 / asp) : 1;
+  return { pos: CAM.pos.clone().multiplyScalar(k), olha: CAM.olha.clone() };
+}
+function enquadrarCorpo(id) {
+  if (id === 'memoria') {
+    const p = retrato() ? new THREE.Vector3(0, 9, 6) : new THREE.Vector3(0, 17, 12), o = new THREE.Vector3(0, 0, 0);
+    const f = new THREE.Vector3().subVectors(o, p).normalize(), dir = new THREE.Vector3().crossVectors(f, new THREE.Vector3(0, 1, 0)).normalize();
+    if (estreito()) { p.multiplyScalar(1.3); o.add(new THREE.Vector3(0, 0, retrato() ? 2.6 : 5)); } else o.addScaledVector(dir, 6.5);
+    return { pos: p, olha: o };
+  }
+  const alvo = POS[id].clone();
+  const deCam = new THREE.Vector3().subVectors(retrato() ? CAM_ALTO.pos : CAM.pos, alvo).normalize(); deCam.y += .25; deCam.normalize();
+  const dist = estreito() ? 13 : 8.5;
+  const pos = alvo.clone().addScaledVector(deCam, dist);
+  const f = new THREE.Vector3().subVectors(alvo, pos).normalize();
+  const dir = new THREE.Vector3().crossVectors(f, new THREE.Vector3(0, 1, 0)).normalize();
+  const cima = new THREE.Vector3().crossVectors(dir, f).normalize();
+  const olha = estreito() ? alvo.clone().addScaledVector(cima, -2.6) : alvo.clone().addScaledVector(dir, 2.7);
+  return { pos, olha };
+}
+
+// =================================================================== rótulos e fios do HUD
+const ROT = {
+  agenda: { lado: 'esq' }, diario: { lado: 'esq' }, email: { lado: 'dir' }, entregas: { lado: 'dir' }, aprovacoes: { lado: 'dir', brasa: true },
+};
+const NOMES = { agenda: 'Agenda', diario: 'Diário', email: 'E-mail', entregas: 'Entregas', aprovacoes: 'Aprovações', memoria: 'Memória' };
+const fiosSvg = $('#fios');
+Object.keys(ROT).forEach((id) => {
+  const el = document.createElement('div'); el.className = `rotulo ${ROT[id].lado}${ROT[id].brasa ? ' brasa' : ''}`; el.dataset.ir = id; el.title = `Abrir ${NOMES[id]}`;
+  $('#rotulos').append(el); ROT[id].el = el;
+  const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); c.setAttribute('r', 3);
+  fiosSvg.append(p, c); ROT[id].fio = p; ROT[id].bola = c;
+  el.addEventListener('mouseenter', () => { CORPOS[id].quenteAlvo = 1; });
+  el.addEventListener('mouseleave', () => { CORPOS[id].quenteAlvo = 0; });
+});
+$('#legenda').innerHTML = Object.values(TIPOS).map((t) => `<span><i style="background:${t.cor};box-shadow:0 0 6px ${t.cor}"></i>${t.nome}</span>`).join('');
+
+function textoRotulos() {
+  const m = minDoDia(); const prox = EVENTOS.find((e) => hm(e.ini) > m); const atual = EVENTOS.find((e) => hm(e.ini) <= m && hm(e.fim) > m);
+  const feitos = EVENTOS.filter((e) => hm(e.fim) <= m).length;
+  const ag = atual ? { num: atual.ini, sub: `${atual.titulo.split(' · ')[0]} · agora` } : prox ? { num: prox.ini, sub: `${prox.titulo.split(' · ')[0]} · em ${fmtMin(hm(prox.ini) - m)}` } : { num: '—', sub: 'Nada mais hoje' };
+  const urg = EMAILS.length;
+  const R = {
+    agenda: [ag.num, '', ag.sub, `${EVENTOS.length} compromissos · ${feitos} feitos`],
+    diario: [String(estado.sequencia), 'dias seguidos', estado.escreveuHoje ? 'Hoje já está escrito' : 'Hoje ainda em branco', `${estado.escritos} de ${DIARIO.diasMes} dias em novembro`],
+    email: [String(urg), urg === 1 ? 'pede você' : 'pedem você', urg > 1 ? EMAILS[0].de + ' e mais ' + (urg - 1) : urg ? EMAILS[0].de : 'Caixa em dia', 'triagem das 08:30 · 23 lidos'],
+    entregas: [String(ENTREGAS.length), 'prontas', ENTREGAS[0].titulo, 'a última às ' + ENTREGAS[0].quando],
+    aprovacoes: [String(APROVACOES.length), APROVACOES.length === 1 ? 'rotina espera' : 'rotinas esperam', APROVACOES.length ? 'o seu ok para agir fora do LifeOS' : 'Nada parado', APROVACOES.map((a) => a.rotina).join(' · ')],
+  };
+  Object.entries(R).forEach(([id, [num, unid, sub, mini]]) => {
+    const html = `<div class="tit">${ic(id)}${NOMES[id]}</div><div class="num">${esc(num)}${unid ? `<small>${esc(unid)}</small>` : ''}</div><div class="sub">${esc(sub)}</div><div class="mini">${esc(mini)}</div>`;
+    if (ROT[id].html !== html) { ROT[id].el.innerHTML = html; ROT[id].html = html; }
+  });
+  ROT.aprovacoes.el.classList.toggle('brasa', APROVACOES.length > 0);
+  // aviso do topo: a frase de 3 segundos
+  const partes = [];
+  if (prox && hm(prox.ini) - m < 90) partes.push(`<button data-ir="agenda"><span class="ponto"></span>${esc(prox.titulo.split(' · ')[0])} em ${fmtMin(hm(prox.ini) - m)}</button>`);
+  if (APROVACOES.length) partes.push(`<button data-ir="aprovacoes"><span class="ponto brasa"></span>${APROVACOES.length === 1 ? '1 rotina espera' : APROVACOES.length + ' rotinas esperam'} o seu ok</button>`);
+  if (estado.avisoExtra) partes.unshift(`<button data-ir="entregas"><span class="ponto" style="background:#7cf0b5;box-shadow:0 0 10px #7cf0b5"></span>${esc(estado.avisoExtra)}</button>`);
+  const av = partes.slice(0, 2).join('<span class="sep"></span>');
+  if ($('#aviso').dataset.h !== av) { $('#aviso').innerHTML = av; $('#aviso').dataset.h = av; }
+  const d = agora(); $('#hora').textContent = d.toTimeString().slice(0, 5);
+}
+
+const _v = new THREE.Vector3();
+function telaDe(v) { _v.copy(v).project(camera); return { x: (_v.x * .5 + .5) * innerWidth, y: (-_v.y * .5 + .5) * innerHeight, atras: _v.z > 1 }; }
+function posicionarRotulos() {
+  if (document.body.classList.contains('focado')) { Object.values(ROT).forEach((r) => { r.fio.setAttribute('d', ''); r.bola.setAttribute('r', 0); }); }
+  const cimaCam = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+  Object.entries(ROT).forEach(([id, r]) => {
+    const c = CORPOS[id]; const centro = c.g.position;
+    const s = telaDe(centro); const borda = telaDe(_v.copy(centro).addScaledVector(cimaCam, c.raio * .78 * c.escala * (modoRetrato ? .62 : 1)));
+    const raioTela = Math.hypot(borda.x - s.x, borda.y - s.y);
+    const larg = r.el.offsetWidth, alt = r.el.offsetHeight;
+    const fora = r.lado === 'esq' ? -1 : 1;
+    let sx, sy, ex, ey, lx, ly, fx;
+    r.el.classList.toggle('centro', modoRetrato && id !== 'aprovacoes');
+    if (modoRetrato && id !== 'aprovacoes') {             // celular em pé: nome e número, centrados
+      lx = s.x - larg / 2; ly = ['agenda', 'email'].includes(id) ? s.y + raioTela + 6 : s.y - raioTela - alt - 6; sx = null;
+    } else if (r.lado === 'dir' && id === 'aprovacoes') {           // o portal fica no alto: rótulo ao lado
+      sx = s.x + raioTela * .7; sy = s.y - raioTela * .7; ex = sx + 26; ey = sy - 26; lx = ex + 8; ly = ey - 22; fx = lx - 4;
+    } else {                                                  // os outros: rótulo em cima, para fora
+      sx = s.x + fora * raioTela * .45; sy = s.y - raioTela * .9; ex = sx + fora * 22; ey = sy - 30;
+      fx = ex + fora * 70; ly = ey - alt - 6; lx = fora < 0 ? ex + 8 - larg : ex - 8;
+    }
+    lx = Math.max(16, Math.min(innerWidth - larg - 16, lx)); ly = Math.max(76, Math.min(innerHeight - alt - 110, ly));
+    r.el.style.transform = `translate(${lx}px, ${ly}px)`;
+    if (sx != null && !document.body.classList.contains('focado') && !document.body.classList.contains('intro')) {
+      r.fio.setAttribute('d', `M${sx.toFixed(1)},${sy.toFixed(1)} L${ex.toFixed(1)},${ey.toFixed(1)} L${fx.toFixed(1)},${ey.toFixed(1)}`);
+      r.bola.setAttribute('cx', sx.toFixed(1)); r.bola.setAttribute('cy', sy.toFixed(1)); r.bola.setAttribute('r', 2.5);
+    } else { r.fio.setAttribute('d', ''); r.bola.setAttribute('r', 0); }
+  });
+  const m = telaDe(new THREE.Vector3(0, -2.2, 10.5).applyMatrix4(galaxia.matrixWorld));
+  const mr = $('#memoria-rot');
+  mr.style.transform = `translate(${(m.x - mr.offsetWidth / 2).toFixed(1)}px, ${Math.min(innerHeight - mr.offsetHeight - 100, m.y).toFixed(1)}px)`;
+}
+
+// =================================================================== estado e painéis
+const estado = { foco: null, sequencia: DIARIO.sequencia, escritos: DIARIO.escritos, escreveuHoje: false, eventoSel: null, emailAberto: null, entregaAberta: 0, avisoExtra: null, notaSel: null, rascunhoDiario: '' };
+
+function painelAgenda() {
+  const m = minDoDia(); const prox = EVENTOS.find((e) => hm(e.ini) > m); const atual = EVENTOS.find((e) => hm(e.ini) <= m && hm(e.fim) > m);
+  const heroi = atual || prox;
+  const linhas = EVENTOS.map((e) => {
+    const passou = hm(e.fim) <= m, agoraE = e === atual, proxE = e === prox && !atual;
+    const st = passou ? 'feito' : agoraE ? 'agora' : proxE ? `em ${fmtMin(hm(e.ini) - m)}` : e.dom;
+    const aberto = estado.eventoSel === e.id;
+    return `<button class="item ${passou ? 'passado' : ''} ${agoraE || proxE ? 'agora' : ''} ${aberto ? 'sel aberto' : ''}" data-evento="${e.id}">
+      <span class="h">${e.ini}</span><span class="t">${esc(e.titulo)}<small>${esc(e.onde)}</small></span><span class="e"><i></i>${esc(st)}</span>
+      <span class="abre">${e.pessoas ? `<p>Com ${esc(e.pessoas)}.</p>` : ''}${e.pauta ? `<p>${esc(e.pauta)}</p>` : ''}${e.claude ? '<p>Bloco criado pelo plano da semana. O Claude não marca nada nesse horário.</p>' : ''}<span class="acoes"><span class="lk" data-discutir="Remarcar “${esc(e.titulo)}”">${ic('chat')}Remarcar</span><span class="lk" data-discutir="Avisar atraso em “${esc(e.titulo)}”">Avisar atraso</span></span></span>
+    </button>`;
+  }).join('');
+  const tarefas = TAREFAS.map((t, i) => `<button class="item ${t.feita ? 'passado' : ''}" data-tarefa="${i}"><span class="h"><span class="check ${t.feita ? 'ok' : ''}"></span></span><span class="t">${esc(t.t)}</span><span class="e">${t.feita ? 'feita' : ''}</span></button>`).join('');
+  return `<div class="p-tit">${ic('agenda')}Agenda <em>quinta, 26 de novembro</em></div>
+    <div class="p-heroi">${heroi.ini} <small>${esc(heroi.titulo.split(' · ')[0])}</small></div>
+    <div class="p-linha">${atual ? '<b>Agora</b>' : `Em <b>${fmtMin(hm(heroi.ini) - m)}</b>`} · ${esc(heroi.onde.split(' · ')[0])}${heroi.pessoas ? ` · com ${esc(heroi.pessoas)}` : ''}</div>
+    <button class="pilula" data-feito="Abrindo a chamada no Meet">${ic('link')}Entrar na chamada</button>
+    <div class="secao">O dia <em>livre ${LIVRE.ini}–${LIVRE.fim}</em></div><div class="lista">${linhas}</div>
+    <div class="acoes" style="margin-top:6px"><span class="lk" data-discutir="Reservar um bloco de foco das ${LIVRE.ini} às ${LIVRE.fim}">${ic('chat')}Reservar o vão das ${LIVRE.ini}</span></div>
+    <div class="secao">Tarefas de hoje <em>${TAREFAS.filter((t) => t.feita).length} de ${TAREFAS.length}</em></div><div class="lista">${tarefas}</div>`;
+}
+function painelDiario() {
+  const dias = DIARIO.dias.map((d) => `<button class="item"><span class="h">${d.d.split(', ')[1]}</span><span class="t">${esc(d.t)}<small>${d.d.split(', ')[0]} · ${d.humor} · dormiu ${d.sono}</small></span><span class="e"></span></button>`).join('');
+  const hoje = estado.escreveuHoje
+    ? `<div class="pergunta"><small>Hoje</small>${esc(estado.rascunhoDiario)}</div><div class="p-linha" style="margin-top:10px">Guardado em <span class="tag">diario/2026-11-26.md</span>. A lua cresceu um dia.</div>`
+    : `<div class="pergunta"><small>A pergunta de hoje</small>${esc(DIARIO.pergunta)}</div>
+       <textarea class="escrever" id="diario-txt" placeholder="Escreva o seu dia…">${esc(estado.rascunhoDiario)}</textarea>
+       <button class="pilula" data-acao="guardar-diario">${ic('diario')}Guardar no diário</button>`;
+  return `<div class="p-tit">${ic('diario')}Diário <em>a lua é o mês: ${estado.escritos} de ${DIARIO.diasMes} dias escritos</em></div>
+    <div class="p-heroi">${estado.sequencia} <small>dias seguidos</small></div>
+    ${hoje}
+    <div class="secao">Um padrão nas suas notas</div><div class="padrao">${esc(DIARIO.padrao)}</div>
+    <div class="secao">Últimos dias</div><div class="lista">${dias}</div>`;
+}
+function painelEmail() {
+  const itens = EMAILS.map((e) => {
+    const ab = estado.emailAberto === e.id;
+    return `<button class="item ${ab ? 'aberto' : ''}" data-email="${e.id}"><span class="h">${e.hora}</span><span class="t">${esc(e.de)}<small>${esc(e.assunto)}</small></span><span class="e" style="color:var(--brasa)"><i></i>pede você</span>
+      <span class="abre"><p>${esc(e.resumo)}</p><span class="citacao">${esc(e.rascunho)}</span>
+      ${e.aprov ? '<p style="margin-top:10px;font-size:13px;color:var(--fraco)">A triagem preparou este rascunho e parou antes de enviar. Enviar daqui já vale como o seu ok.</p>' : ''}
+      <span class="acoes"><span class="pilula" data-enviar="${e.id}">${ic('seta')}Enviar o rascunho</span><span class="lk" data-discutir="Mudar o rascunho para ${esc(e.de)}">${ic('chat')}Mudar com o Claude</span><span class="lk" data-arquivar="${e.id}">Arquivar</span></span></span></button>`;
+  }).join('') || '<div class="vazio">Nada pede você agora. A próxima triagem é amanhã às 08:30.</div>';
+  return `<div class="p-tit">${ic('email')}E-mail <em>triagem das 08:30 · 23 lidos</em></div>
+    <div class="p-heroi">${EMAILS.length} <small>${EMAILS.length === 1 ? 'pede você' : 'pedem você'}</small></div>
+    <div class="p-linha">As brasas que orbitam o pulsar são estes e-mails. Responder um apaga a brasa.</div>
+    ${EMAILS.length ? `<button class="pilula" data-email-abrir="${EMAILS[0].id}">${ic('seta')}Responder o próximo</button>` : ''}
+    <div class="secao">Precisa de você</div><div class="lista">${itens}</div>
+    <div class="secao">O resto, já separado</div><div class="grupos">${GRUPOS_EMAIL.map(([n, q]) => `<span>${n}<b>${q}</b></span>`).join('')}</div>`;
+}
+function painelEntregas() {
+  const itens = ENTREGAS.map((e, i) => `<button class="item ${estado.entregaAberta === i ? 'aberto' : ''}" data-entrega="${i}"><span class="h">${esc(e.quando)}</span><span class="t">${esc(e.titulo)}<small>${esc(e.resumo)}</small></span><span class="e">${esc(e.tipo)}</span>
+    <span class="abre"><span class="md">${e.md}</span><span class="acoes"><span class="lk" data-discutir="Sobre “${esc(e.titulo)}”">${ic('chat')}Conversar sobre isto</span><span class="lk" data-feito="Mostrando como “${esc(e.titulo)}” foi feito">Como foi feito · ${esc(e.de)}</span></span></span></button>`).join('');
+  return `<div class="p-tit">${ic('entregas')}Entregas <em>o resultado de cada pedido e rotina mora aqui</em></div>
+    <div class="p-heroi">${ENTREGAS.length} <small>prontas hoje</small></div>
+    <div class="p-linha">Cada cápsula na doca é uma entrega. As novas chegam pelo fio, vindas da memória.</div>
+    <button class="pilula" data-entrega-abrir="0">${ic('entregas')}Abrir “${esc(ENTREGAS[0].titulo)}”</button>
+    <div class="secao">Hoje</div><div class="lista">${itens}</div>`;
+}
+function painelAprovacoes() {
+  const itens = APROVACOES.map((a, i) => `<div class="item aberto" style="cursor:default"><span class="h">${a.quando.split(', ')[1]}</span><span class="t">${esc(a.quer)}<small>rotina ${esc(a.rotina)}</small></span><span class="e" style="color:var(--brasa)"><i></i>parada</span>
+    <span class="abre"><span class="citacao">${esc(a.previa)}</span><p style="margin-top:10px;font-size:13px;color:var(--fraco)">${esc(a.porque)}</p>
+    <span class="acoes">${i === 0 ? `<button class="pilula" data-aprovar="${a.id}">${ic('aprovacoes')}Aprovar</button>` : `<button class="lk" data-aprovar="${a.id}" style="color:var(--tinta)">${ic('aprovacoes')}Aprovar</button>`}<button class="lk" data-recusar="${a.id}">Recusar</button><button class="lk" data-discutir="Sobre a rotina ${esc(a.rotina)}: ${esc(a.quer)}">${ic('chat')}Discutir</button></span></span></div>`).join('')
+    || '<div class="vazio">Nenhuma rotina parada. Quando uma rotina precisar agir fora do LifeOS, ela espera aqui.</div>';
+  return `<div class="p-tit">${ic('aprovacoes')}Aprovações <em>só o que as rotinas pararam para você ver</em></div>
+    <div class="p-heroi" style="color:${APROVACOES.length ? 'var(--brasa)' : 'inherit'}">${APROVACOES.length} <small>${APROVACOES.length === 1 ? 'esperando' : 'esperando você'}</small></div>
+    <div class="p-linha">O que fica suspenso diante do portal só atravessa com o seu ok. O que você mesmo pede não passa por aqui.</div>
+    <div class="secao">Paradas</div><div class="lista">${itens}</div>`;
+}
+function painelMemoria() {
+  const n = estado.notaSel != null ? NOTAS[estado.notaSel] : null;
+  const recentes = NOTAS.filter((x) => x.nomeada).slice(0, 7);
+  const tipos = Object.entries(TIPOS).map(([k, t]) => `<span><i style="background:${t.cor}"></i>${t.nome}<b>${t.n}</b></span>`).join('');
+  let corpo;
+  if (n) {
+    const lig = ligadas(estado.notaSel);
+    corpo = `<div class="secao">Nota aberta <em>${esc(n.caminho)}</em></div>
+      <div class="pergunta" style="margin-top:12px"><small style="color:${TIPOS[n.tipo].cor}">${TIPOS[n.tipo].nome}</small>${esc(n.titulo)}</div>
+      <div class="p-linha" style="margin-top:10px">${n.nomeada ? `${lig.length} ligações. ${n.tags.map((t) => `<span class="tag">#${t}</span>`).join(' ')}` : 'Uma nota antiga, sem ligações ainda. A triagem da memória pode propor algumas.'}</div>
+      ${lig.length ? `<div class="ligacoes">${lig.map((j) => `<button data-nota="${j}"><i style="background:${TIPOS[NOTAS[j].tipo].cor}"></i>${esc(NOTAS[j].titulo)}</button>`).join('')}</div>` : ''}`;
+  } else corpo = `<div class="secao">Mais ligadas</div><div class="ligacoes">${recentes.map((x) => `<button data-nota="${NOTAS.indexOf(x)}"><i style="background:${TIPOS[x.tipo].cor}"></i>${esc(x.titulo)}</button>`).join('')}</div>`;
+  return `<div class="p-tit">${ic('memoria')}Memória <em>~/lifeos · texto puro, com git</em></div>
+    <div class="p-heroi">1.284 <small>notas</small></div>
+    <div class="p-linha">Cada estrela é uma nota. Passe o cursor para ler o nome, clique para abrir e ver o que ela liga.</div>
+    <div class="grupos">${tipos}</div>
+    <button class="pilula" data-acao="perguntar">${ic('memoria')}Perguntar à memória</button>
+    ${corpo}`;
+}
+const PAINEIS = { agenda: painelAgenda, diario: painelDiario, email: painelEmail, entregas: painelEntregas, aprovacoes: painelAprovacoes, memoria: painelMemoria };
+function desenharPainel() {
+  if (!estado.foco) return;
+  const ta = $('#diario-txt'); if (ta) estado.rascunhoDiario = ta.value;
+  const rol = $('#painel').scrollTop;
+  $('#painel').innerHTML = PAINEIS[estado.foco]();
+  $('#painel').scrollTop = rol;
+}
+
+function focar(id) {
+  if (id === estado.foco) return;
+  estado.foco = id;
+  document.body.classList.toggle('focado', !!id);
+  const q = id ? enquadrarCorpo(id) : enquadrarVisao();
+  cam.alvoPos.copy(q.pos); cam.alvoOlha.copy(q.olha);
+  Object.entries(FIOS).forEach(([k, f]) => f.mats.forEach((m) => { m.uniforms.uBri.value = !id ? 1 : id === 'memoria' ? .35 : k === id ? .4 : .12; }));
+  if (id !== 'memoria') { estado.notaSel = null; if (!estado.consulta) realcar([]); }
+  if (id !== 'agenda') estado.eventoSel = null;
+  destacarArcos();
+  if (id) { $('#painel').scrollTop = 0; desenharPainel(); }
+  textoRotulos();
+}
+function destacarArcos() {
+  const c = CORPOS.agenda; const m = minDoDia(); const prox = EVENTOS.find((e) => hm(e.ini) > m);
+  EVENTOS.forEach((e) => {
+    const mat = c.arcos[e.id].material;
+    if (estado.eventoSel === e.id) { mat.color.set('#ffd58a').multiplyScalar(2.2); mat.opacity = 1; }
+    else if (hm(e.fim) <= m) { mat.color.set('#c9a24a'); mat.opacity = .55; }
+    else if (hm(e.ini) <= m || e === prox) { mat.color.set('#9fe0ff').multiplyScalar(2.4); mat.opacity = 1; }
+    else { mat.color.set('#b8c8ee'); mat.opacity = .3; }
+  });
+}
+
+// =================================================================== a barra do Claude
+let respostaTimer;
+function mostrarResposta(html, ms = 16000) {
+  const r = $('#resposta'); r.innerHTML = html; r.classList.add('on'); document.body.classList.add('respondendo');
+  clearTimeout(respostaTimer); respostaTimer = setTimeout(() => { r.classList.remove('on'); document.body.classList.remove('respondendo'); if (estado.consulta && estado.foco !== 'memoria') { estado.consulta = null; realcar([]); } }, ms);
+}
+function perguntarMemoria(q) {
+  const t = q.toLowerCase();
+  const r = RESPOSTAS.find((x) => x.chaves.some((k) => t.includes(k)));
+  let idx;
+  if (r) idx = NOTAS.map((n, i) => n.tags.some((g) => r.tags.includes(g)) ? i : -1).filter((i) => i >= 0);
+  else { idx = NOTAS.map((n, i) => n.nomeada ? i : -1).filter((i) => i >= 0).sort(() => rnd() - .5).slice(0, 4); }
+  estado.consulta = q; realcar(idx);
+  const txt = r ? r.txt : 'Não achei uma resposta direta. Estas são as notas mais próximas do que você perguntou; abra uma para continuar.';
+  mostrarResposta(`<div class="quem">${ic('memoria')}A memória responde · ${idx.length} notas<button title="Fechar" data-acao="fechar-resposta">${ic('x')}</button></div>${esc(txt)}
+    <div class="cita">${idx.slice(0, 6).map((i) => `<button data-nota="${i}"><i style="background:${TIPOS[NOTAS[i].tipo].cor}"></i>${esc(NOTAS[i].titulo)}</button>`).join('')}</div>`, 24000);
+}
+function pedirAoClaude(txt) {
+  mostrarResposta(`<div class="quem">${ic('chat')}Claude<button title="Fechar" data-acao="fechar-resposta">${ic('x')}</button></div>Combinado. Estou fazendo “${esc(txt)}”; o resultado chega em Entregas.`, 9000);
+  setTimeout(() => {
+    viajar({ curva: FIOS.entregas.base, dur: 2.6, aoChegar: () => {
+      ENTREGAS.unshift({ tipo: 'Resposta', titulo: txt.length > 46 ? txt.slice(0, 44) + '…' : txt[0].toUpperCase() + txt.slice(1), resumo: 'Pronto agora, a partir do seu pedido na barra.', quando: agora().toTimeString().slice(0, 5), de: 'pedido seu',
+        md: `<p>O Claude leu as notas ligadas ao pedido e deixou o resultado aqui. (No protótipo, este texto é de exemplo.)</p>` });
+      const c = CORPOS.entregas; const s = c.novaCapsula(); s.userData = { fase: rnd() * TAU }; c.doca.add(s); c.capsulas.push(s);
+      estado.avisoExtra = 'Pronto: ' + ENTREGAS[0].titulo; estado.entregaAberta = 0;
+      setTimeout(() => { estado.avisoExtra = null; }, 12000);
+      textoRotulos(); desenharPainel();
+    } });
+  }, 900);
+}
+$('#chat').addEventListener('submit', (ev) => {
+  ev.preventDefault(); const v = $('#pedido').value.trim(); if (!v) return; $('#pedido').value = '';
+  if (v.endsWith('?')) perguntarMemoria(v); else pedirAoClaude(v);
+});
+
+// =================================================================== cliques
+function feito(msg) { mostrarResposta(`<div class="quem">${ic('chat')}LifeOS<button title="Fechar" data-acao="fechar-resposta">${ic('x')}</button></div>${esc(msg)}.`, 5000); }
+function discutir(sobre) { $('#pedido').value = sobre + ': '; $('#pedido').focus(); if (estado.foco && estreito()) focar(null); }
+document.addEventListener('click', (ev) => {
+  const el = ev.target.closest('[data-ir],[data-acao],[data-evento],[data-tarefa],[data-email],[data-email-abrir],[data-enviar],[data-arquivar],[data-entrega],[data-entrega-abrir],[data-aprovar],[data-recusar],[data-discutir],[data-feito],[data-nota]');
+  if (!el) return;
+  const d = el.dataset;
+  if (d.discutir) { ev.stopPropagation(); return discutir(d.discutir); }
+  if (d.feito) { ev.stopPropagation(); return feito(d.feito); }
+  if (d.enviar) { ev.stopPropagation(); return responderEmail(d.enviar, true); }
+  if (d.arquivar) { ev.stopPropagation(); return responderEmail(d.arquivar, false); }
+  if (d.aprovar) return decidir(d.aprovar, true);
+  if (d.recusar) return decidir(d.recusar, false);
+  if (d.ir) return focar(d.ir);
+  if (d.nota) { estado.notaSel = +d.nota; if (estado.foco !== 'memoria') focar('memoria'); realcar([+d.nota, ...ligadas(+d.nota)], +d.nota); return desenharPainel(); }
+  if (d.evento) { if (ev.target.closest('.abre')) return; estado.eventoSel = estado.eventoSel === d.evento ? null : d.evento; destacarArcos(); return desenharPainel(); }
+  if (d.tarefa) { TAREFAS[+d.tarefa].feita = !TAREFAS[+d.tarefa].feita; return desenharPainel(); }
+  if (d.email) { if (ev.target.closest('.abre')) return; estado.emailAberto = estado.emailAberto === d.email ? null : d.email; return desenharPainel(); }
+  if (d.emailAbrir) { estado.emailAberto = d.emailAbrir; return desenharPainel(); }
+  if (d.entrega) { if (ev.target.closest('.abre')) return; estado.entregaAberta = estado.entregaAberta === +d.entrega ? null : +d.entrega; return desenharPainel(); }
+  if (d.entregaAbrir) { estado.entregaAberta = +d.entregaAbrir; return desenharPainel(); }
+  if (d.acao === 'fechar-resposta') { $('#resposta').classList.remove('on'); document.body.classList.remove('respondendo'); if (estado.foco !== 'memoria') { estado.consulta = null; realcar([]); } return; }
+  if (d.acao === 'perguntar') { $('#pedido').value = ''; $('#pedido').placeholder = 'Pergunte à memória, termine com ?  ex.: o que eu já decidi sobre Lisboa?'; $('#pedido').focus(); return; }
+  if (d.acao === 'guardar-diario') {
+    const v = ($('#diario-txt')?.value || '').trim(); if (!v) { $('#diario-txt').focus(); return; }
+    estado.rascunhoDiario = v; estado.escreveuHoje = true; estado.sequencia++; estado.escritos++;
+    const c = CORPOS.diario; c.faseAlvo = estado.escritos / DIARIO.diasMes;
+    c.dias[DIARIO.hoje - 1].material = hdr('#ffd58a', 2.4);
+    textoRotulos(); return desenharPainel();
+  }
+});
+$('#voltar').addEventListener('click', () => focar(null));
+addEventListener('keydown', (ev) => {
+  if (ev.target.matches('input, textarea')) { if (ev.key === 'Escape') ev.target.blur(); return; }
+  if (ev.key === 'Escape') focar(null);
+  const atalhos = { 1: 'agenda', 2: 'diario', 3: 'email', 4: 'entregas', 5: 'aprovacoes', 6: 'memoria' };
+  if (atalhos[ev.key]) focar(atalhos[ev.key]);
+});
+
+function responderEmail(id, enviar) {
+  const i = EMAILS.findIndex((e) => e.id === id); if (i < 0) return;
+  const e = EMAILS[i]; EMAILS.splice(i, 1);
+  const sat = CORPOS.email.satelites.find((s) => s.userData.email === id); if (sat) sat.userData.saindo = .001;
+  if (e.aprov) { const k = APROVACOES.findIndex((a) => a.id === e.aprov); if (k >= 0) soltarPreso(APROVACOES[k].id, false, true); }
+  estado.emailAberto = EMAILS[0]?.id ?? null;
+  feito(enviar ? `Enviado para ${e.de}` : `${e.de} arquivado`);
+  textoRotulos(); desenharPainel();
+}
+function soltarPreso(id, aprovado, silencioso = false) {
+  const k = APROVACOES.findIndex((a) => a.id === id); if (k < 0) return;
+  const a = APROVACOES[k]; APROVACOES.splice(k, 1);
+  const s = CORPOS.aprovacoes.presos.find((p) => p.userData.aprov === id); if (s) { s.userData.saindo = .001; s.userData.aprovado = aprovado; }
+  if (!silencioso && aprovado) setTimeout(() => viajar({ curva: FIOS.aprovacoes.base, inverso: true, cor: '#ffb27a', dur: 2, aoChegar: () => feito(`Feito: ${a.quer.charAt(0).toLowerCase() + a.quer.slice(1)}`) }), 900);
+  return a;
+}
+function decidir(id, aprovado) {
+  const a = APROVACOES.find((x) => x.id === id); if (!a) return;
+  soltarPreso(id, aprovado);
+  if (a.email) { const i = EMAILS.findIndex((e) => e.id === a.email); if (i >= 0 && aprovado) { EMAILS.splice(i, 1); const sat = CORPOS.email.satelites.find((s) => s.userData.email === a.email); if (sat) sat.userData.saindo = .001; } }
+  if (!aprovado) feito(`Recusado. A rotina ${a.rotina} não vai ${a.quer.charAt(0).toLowerCase() + a.quer.slice(1)}`);
+  textoRotulos(); desenharPainel();
+}
+
+// =================================================================== ponteiro do mouse: passar sobre corpos e estrelas
+const ray = new THREE.Raycaster(); ray.params.Points.threshold = .32;
+const ndc = new THREE.Vector2();
+let sobre = null, sobreNota = null;
+addEventListener('pointermove', (ev) => {
+  mouse.x = ev.clientX / innerWidth * 2 - 1; mouse.y = ev.clientY / innerHeight * 2 - 1; mouse.px = ev.clientX; mouse.py = ev.clientY;
+});
+function sondar() {
+  if (mouse.px < 0 || document.body.classList.contains('intro')) return;
+  const alvoHud = document.elementFromPoint(mouse.px, mouse.py);
+  if (alvoHud && alvoHud !== canvas) { definirSobre(null, null); return; }
+  ndc.set(mouse.x, -mouse.y); ray.setFromCamera(ndc, camera);
+  const hits = ray.intersectObjects(Object.values(CORPOS).map((c) => c.hit), false);
+  let corpo = hits[0]?.object.userData.corpo || null, nota = null;
+  if (!corpo && (!estado.foco || estado.foco === 'memoria')) {
+    const hn = ray.intersectObject(pontosNotas, false);
+    if (hn.length) { hn.sort((a, b) => a.distanceToRay - b.distanceToRay); nota = hn[0].index; }
+  }
+  if (estado.foco && estado.foco !== 'memoria' && corpo === estado.foco) corpo = null;
+  definirSobre(corpo, nota);
+}
+function definirSobre(corpo, nota) {
+  if (sobre !== corpo) { if (sobre) CORPOS[sobre].quenteAlvo = 0; sobre = corpo; if (corpo) CORPOS[corpo].quenteAlvo = 1; Object.entries(ROT).forEach(([k, r]) => r.el.classList.toggle('quente', k === corpo)); }
+  sobreNota = nota;
+  const dica = $('#dica');
+  if (nota != null) {
+    const n = NOTAS[nota], t = TIPOS[n.tipo];
+    dica.innerHTML = `<div class="tp" style="color:${t.cor}"><i style="background:${t.cor}"></i>${t.nome}</div><div>${esc(n.titulo)}</div><div class="cm">${esc(n.caminho)}</div>`;
+    dica.style.transform = `translate(${mouse.px + 16}px, ${mouse.py + 12}px)`; dica.classList.add('on');
+  } else dica.classList.remove('on');
+  canvas.style.cursor = corpo || nota != null ? 'pointer' : '';
+}
+canvas.addEventListener('click', () => {
+  if (document.body.classList.contains('intro')) return;
+  if (sobre) return focar(sobre);
+  if (sobreNota != null) { const i = sobreNota; estado.notaSel = i; if (estado.foco !== 'memoria') focar('memoria'); realcar([i, ...ligadas(i)], i); return desenharPainel(); }
+  if (!estado.foco) { // clique no miolo da galáxia abre a memória
+    const s = telaDe(galaxia.position); if (Math.hypot(s.x - mouse.px, s.y - mouse.py) < Math.min(innerWidth, innerHeight) * .16) return focar('memoria');
+  }
+  if (estado.foco) focar(null);
+});
+
+// =================================================================== laço
+const relogio = new THREE.Clock();
+let introT = 0, ultimoTexto = 0;
+const tmpV = new THREE.Vector3();
+function quadro() {
+  const dt = Math.min(relogio.getDelta(), .05);
+  uTempo.value += dt;
+  const T = uTempo.value;
+  // intro: a galáxia nasce e a câmera chega
+  if (introT < 1) {
+    introT = Math.min(1, introT + dt / 3.4);
+    const k = easeInOut(introT);
+    if (introT >= 1) document.body.classList.remove('intro');
+    giro.scale.setScalar(.25 + .75 * k);
+  }
+  Object.values(CORPOS).forEach((c, i) => {
+    const alvo = introT < .55 + i * .07 ? 0 : 1;
+    c.escala = suave(c.escala, alvo * (1 + (c.quente || 0) * .08), .06);
+    c.quente = suave(c.quente || 0, c.quenteAlvo || 0, .12);
+    c.miolo.scale.setScalar(Math.max(.0001, c.escala * (modoRetrato ? .62 : 1)));
+    c.g.position.y = POS[c.id].y + Math.sin(T * .5 + i * 1.7) * .18;
+  });
+  Object.values(FIOS).forEach((f, i) => { f.grupo.visible = introT > .6; });
+  giro.rotation.y += dt * (reduzir ? .004 : .018);
+  // corpos vivos
+  const A = CORPOS.agenda; A.planeta.rotation.y += dt * .12; A.ponteiro.rotation.z = A.ang(minDoDia()) - Math.PI / 2;
+  const D = CORPOS.diario; D.lua.rotation.y += dt * .05; if (D.faseAlvo) D.uFase.value = suave(D.uFase.value, D.faseAlvo, .03);
+  const hojeDot = D.dias[DIARIO.hoje - 1]; hojeDot.scale.setScalar(estado.escreveuHoje ? 1.2 : 1 + Math.sin(T * 3) * .35);
+  const E = CORPOS.email; E.eixo.rotation.y += dt * 1.6;
+  E.satelites.forEach((s) => {
+    const u = s.userData; u.fase += dt * (.9 / u.r);
+    if (u.saindo) { u.saindo += dt; s.position.multiplyScalar(1 + dt * 3); s.scale.setScalar(Math.max(0, 1 - u.saindo)); if (u.saindo > 1) { s.removeFromParent(); E.satelites.splice(E.satelites.indexOf(s), 1); } return; }
+    s.position.set(Math.cos(u.fase) * u.r, Math.sin(u.fase * 2) * .08, Math.sin(u.fase) * u.r);
+  });
+  const N = CORPOS.entregas; N.doca.rotation.z += dt * .15;
+  N.capsulas.forEach((s, i) => { const u = s.userData; u.fase += dt * .25; s.position.set(Math.cos(u.fase) * 1.62, Math.sin(u.fase) * 1.62, Math.sin(u.fase * 3 + i) * .05); s.rotation.z = u.fase + Math.PI / 2; });
+  const P = CORPOS.aprovacoes; P.portal.lookAt(tmpV.copy(camera.position)); P.portal.rotation.z += 0;
+  P.presos.forEach((s, i) => {
+    const u = s.userData;
+    if (u.saindo) {
+      u.saindo += dt;
+      if (u.aprovado) { s.position.lerp(tmpV.set(0, 0, 0), .06); s.scale.setScalar(Math.max(0, 1 - u.saindo * .9)); }
+      else { s.position.y -= dt * 1.2; s.scale.setScalar(Math.max(0, 1 - u.saindo * .7)); u.aura.material.color.set('#666'); }
+      if (u.saindo > 1.2) { s.removeFromParent(); P.presos.splice(P.presos.indexOf(s), 1); }
+      return;
+    }
+    s.position.set(u.base.x, u.base.y + Math.sin(T * 1.4 + i * 2) * .12, u.base.z);
+    s.rotation.z = Math.sin(T * .8 + i) * .25;
+    u.aura.material.opacity = .55 + Math.sin(T * 3 + i) * .35;
+  });
+  // viagens pelos fios
+  for (let i = viagens.length - 1; i >= 0; i--) {
+    const v = viagens[i]; v.t = (performance.now() - v.ini) / 1000 / v.dur; const k = easeInOut(Math.min(1, v.t));
+    v.s.position.copy(v.curva.getPointAt(v.inverso ? 1 - k : k));
+    if (v.t >= 1) { v.s.removeFromParent(); viagens.splice(i, 1); v.aoChegar?.(); }
+  }
+  // câmera
+  const base = estado.foco ? null : enquadrarVisao();
+  if (!estado.foco) { cam.alvoPos.copy(base.pos); cam.alvoOlha.copy(base.olha); }
+  const par = estado.foco ? .25 : 1;
+  const kc = 1 - Math.pow(1 - (introT < 1 ? .025 + introT * .03 : .045), dt * 60);
+  cam.pos.lerp(tmpV.copy(cam.alvoPos).add(new THREE.Vector3(mouse.x * 1.4 * par, -mouse.y * .8 * par, 0)), kc);
+  cam.olha.lerp(cam.alvoOlha, kc);
+  camera.position.copy(cam.pos); camera.lookAt(cam.olha);
+  camera.updateMatrixWorld();
+  sondar();
+  posicionarRotulos();
+  if (T - ultimoTexto > 1) { ultimoTexto = T; textoRotulos(); if (estado.foco === 'agenda') destacarArcos(); }
+  composer.render();
+  requestAnimationFrame(quadro);
+}
+function redimensionar() {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); bloom.setSize(innerWidth, innerHeight);
+  uPix.value = renderer.getPixelRatio() * innerHeight / 900;
+  if (retrato() !== modoRetrato) aplicarLayout();
+  if (estado.foco) { const q = enquadrarCorpo(estado.foco); cam.alvoPos.copy(q.pos); cam.alvoOlha.copy(q.olha); }
+}
+addEventListener('resize', redimensionar);
+if (innerWidth < 860) $('#pedido').placeholder = 'Peça ao Claude, ou pergunte com ?';
+destacarArcos(); textoRotulos();
+const q = new URLSearchParams(location.search);
+if (q.has('semintro')) { introT = .999; cam.pos.copy(enquadrarVisao().pos); cam.olha.copy(CAM.olha); }
+requestAnimationFrame(quadro);
+if (q.get('foco')) setTimeout(() => focar(q.get('foco')), q.has('semintro') ? 50 : 3600);
+window.lifeos = { focar, estado, perguntarMemoria, pedirAoClaude };
+</script>
+</body>
+</html>
